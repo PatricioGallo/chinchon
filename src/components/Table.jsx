@@ -42,7 +42,7 @@ function ScoreBar({ score, limit }) {
   )
 }
 
-export default function Table({ view, me, actions, names, bubbles = {}, onAct, onNextHand, onRestart, onQuit, onBack, onLeave, timer, pendingDraw = false }) {
+export default function Table({ view, me, actions, names, bubbles = {}, onAct, onNextHand, onRestart, onQuit, onBack, onLeave, leaveLabel = 'Abandonar', timer, pendingDraw = false }) {
   const m = view
   const h = m.hand
   const n = m.players
@@ -213,12 +213,15 @@ export default function Table({ view, me, actions, names, bubbles = {}, onAct, o
 
   const discard = (card) => card && discardable.includes(card) && onAct({ type: 'discard', card })
 
-  const others = [...Array(n - 1).keys()].map((i) => (me + 1 + i) % n)
+  // Los lugares vacíos de una mesa pública no se muestran
+  const others = [...Array(n - 1).keys()].map((i) => (me + 1 + i) % n).filter((s) => !m.empty?.[s])
+  const joiningMe = Boolean(m.joining?.[me])
   const move = lastMove(m.log, me, names)
 
   let turnText = null
   if (!h.finished && m.winner === null) {
-    if (m.out[me]) turnText = `Quedaste afuera. Juega ${names[h.turn]}`
+    if (joiningMe) turnText = `Te sentaste: entrás en la mano que viene con los puntos del que más tiene. Juega ${names[h.turn]}`
+    else if (m.out[me]) turnText = `Quedaste afuera. Juega ${names[h.turn]}`
     else if (drawPhase) turnText = 'Te toca: robá del mazo o levantá la del pozo'
     else if (discardPhase)
       turnText = cuts.length ? '¡Podés cortar!' : selected ? null : 'Tocá la carta que vas a tirar o arrastrala al pozo'
@@ -240,26 +243,28 @@ export default function Table({ view, me, actions, names, bubbles = {}, onAct, o
             className={`chip chip-leave ${confirmLeave ? 'is-confirm' : ''}`}
             onClick={() => (confirmLeave ? onLeave() : setConfirmLeave(true))}
           >
-            {confirmLeave ? '¿Seguro? Tocá de nuevo' : 'Abandonar'}
+            {confirmLeave ? '¿Seguro? Tocá de nuevo' : leaveLabel}
           </button>
         )}
       </header>
 
-      <section className={`rivals rivals-${n - 1}`}>
+      <section className={`rivals rivals-${others.length}`}>
         {others.map((s) => (
           <div
             key={s}
-            className={`rival ${h.turn === s && !h.finished ? 'is-turn' : ''} ${m.out[s] ? 'is-out' : ''}`}
+            className={`rival ${h.turn === s && !h.finished ? 'is-turn' : ''} ${m.out[s] && !m.joining?.[s] ? 'is-out' : ''} ${m.joining?.[s] ? 'is-joining' : ''}`}
             aria-label={`${names[s]}: ${m.scores[s]} puntos`}
           >
             <span className="rival-name">{names[s]}</span>
             <span className="rival-score">
-              <b>{m.scores[s]}</b>
+              <b>{m.joining?.[s] ? '–' : m.scores[s]}</b>
               {m.reenganche[s] && <span className="tag-mini" title="Ya se reenganchó">R</span>}
             </span>
             <ScoreBar score={m.scores[s]} limit={m.limit} />
             <span className="rival-cards" aria-hidden="true">
-              {m.out[s] ? (
+              {m.joining?.[s] ? (
+                <span className="muted small">Entra la que viene</span>
+              ) : m.out[s] ? (
                 <span className="muted small">Afuera</span>
               ) : (
                 Array.from({ length: h.counts[s] }, (_, i) => <Card key={i} id={null} size="dot" />)
@@ -317,12 +322,12 @@ export default function Table({ view, me, actions, names, bubbles = {}, onAct, o
 
       <section className="me-bar">
         <span className="me-name">
-          {names[me]} <b>{m.scores[me]}</b>
+          {names[me]} <b>{joiningMe ? '–' : m.scores[me]}</b>
           {m.reenganche[me] && <span className="tag-mini">R</span>}
         </span>
         <ScoreBar score={m.scores[me]} limit={m.limit} />
         <span className="me-loose">
-          {best.points === 0 ? 'Todo combinado' : `Sueltas: ${best.points}`}
+          {!hand.length ? (joiningMe ? 'Entrás la mano que viene' : '') : best.points === 0 ? 'Todo combinado' : `Sueltas: ${best.points}`}
         </span>
         {!isSuggested && (
           <button className="chip chip-sort" onClick={() => setOrder(suggestion)}>
@@ -461,7 +466,7 @@ function HandResult({ m, me, names, onNext }) {
 function MatchOver({ m, me, names, onRestart, onQuit }) {
   const won = m.winner === me
   const chinchon = m.hand?.result?.chinchon
-  const order = [...Array(m.players).keys()].sort((a, b) => (a === m.winner ? -1 : b === m.winner ? 1 : m.scores[a] - m.scores[b]))
+  const order = [...Array(m.players).keys()].filter((s) => !m.empty?.[s] && !m.joining?.[s]).sort((a, b) => (a === m.winner ? -1 : b === m.winner ? 1 : m.scores[a] - m.scores[b]))
   return (
     <div className="sheet-backdrop">
       <div className={`sheet match-over ${won ? 'is-win' : 'is-loss'}`}>

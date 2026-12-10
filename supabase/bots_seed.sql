@@ -1,0 +1,121 @@
+-- 50 jugadores de la casa del chinchón (bots): cuentas que no pueden iniciar sesión (sin contraseña).
+-- Mientras se crean se apaga el aviso de "nuevo jugador" a los administradores del Truco.
+begin;
+
+alter table public.profiles disable trigger truco_notify_signup;
+
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+values
+('695408dc-6eef-4ca4-b8fd-0c5964dddf14'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'npaz1@casa.chinchonazo.app', '{"username": "npaz1", "first_name": "Norma", "last_name": "Paz"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '69 days', now() - interval '69 days'),
+('0d24f71c-5380-4f17-8cce-18d21d6ac59c'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hector_mald@casa.chinchonazo.app', '{"username": "hector_mald", "first_name": "Héctor", "last_name": "Maldonado"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '70 days', now() - interval '70 days'),
+('d491552e-0493-43a5-a6a7-d883729454b2'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'graciela_silv@casa.chinchonazo.app', '{"username": "graciela_silv", "first_name": "Graciela", "last_name": "Silva"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '41 days', now() - interval '41 days'),
+('0120d265-3238-4496-ae0e-712eb6d41206'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rsosa22@casa.chinchonazo.app', '{"username": "rsosa22", "first_name": "Rubén", "last_name": "Sosa"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '39 days', now() - interval '39 days'),
+('ff064635-8cf5-408f-a6c6-d62349c1584e'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'susana_duar@casa.chinchonazo.app', '{"username": "susana_duar", "first_name": "Susana", "last_name": "Duarte"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '51 days', now() - interval '51 days'),
+('0b95157d-ea58-468e-9b8b-02d70d057795'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'osvaldo_cabr@casa.chinchonazo.app', '{"username": "osvaldo_cabr", "first_name": "Osvaldo", "last_name": "Cabrera"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '60 days', now() - interval '60 days'),
+('c045fde3-1299-495a-8167-5d5655c1011c'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'martagui5@casa.chinchonazo.app', '{"username": "martagui5", "first_name": "Marta", "last_name": "Aguirre"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '34 days', now() - interval '34 days'),
+('b2dfb43b-d168-4350-8678-376972411be6'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'alberto_beni@casa.chinchonazo.app', '{"username": "alberto_beni", "first_name": "Alberto", "last_name": "Benítez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '59 days', now() - interval '59 days'),
+('7a21f139-f829-4800-92ac-1a7eb12ff6e5'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'la_silvia@casa.chinchonazo.app', '{"username": "la_silvia", "first_name": "Silvia", "last_name": "Ramírez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '29 days', now() - interval '29 days'),
+('c9f0a190-c9f5-467f-b671-1f9290450824'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'jorgcast8@casa.chinchonazo.app', '{"username": "jorgcast8", "first_name": "Jorge", "last_name": "Castro"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '18 days', now() - interval '18 days'),
+('d39b2bff-9595-49b7-b887-f96213c67a8a'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'mirta_ponc@casa.chinchonazo.app', '{"username": "mirta_ponc", "first_name": "Mirta", "last_name": "Ponce"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '26 days', now() - interval '26 days'),
+('eb1aff1c-4510-4733-a769-081ac37487d0'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'carlos.figueroa@casa.chinchonazo.app', '{"username": "carlos.figueroa", "first_name": "Carlos", "last_name": "Figueroa"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '21 days', now() - interval '21 days'),
+('ab666307-7c7c-43bb-af4d-17ab713c49a6'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'esteferr5@casa.chinchonazo.app', '{"username": "esteferr5", "first_name": "Estela", "last_name": "Ferreyra"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '32 days', now() - interval '32 days'),
+('3d075692-5029-4a95-9fd0-6da4de8ab74b'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hugo_coro@casa.chinchonazo.app', '{"username": "hugo_coro", "first_name": "Hugo", "last_name": "Coronel"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '67 days', now() - interval '67 days'),
+('f4fd505e-d6ab-4d03-babd-b27bcae2d218'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'beatriz_medi@casa.chinchonazo.app', '{"username": "beatriz_medi", "first_name": "Beatriz", "last_name": "Medina"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '54 days', now() - interval '54 days'),
+('c92bdfd5-1bba-4330-9cb9-fd32439b05ff'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'zalazar_rau@casa.chinchonazo.app', '{"username": "zalazar_rau", "first_name": "Raúl", "last_name": "Zalazar"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '72 days', now() - interval '72 days'),
+('197e71f4-603c-430c-938b-f1ed6f5f5b78'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'tvera17@casa.chinchonazo.app', '{"username": "tvera17", "first_name": "Teresa", "last_name": "Vera"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '19 days', now() - interval '19 days'),
+('391453e8-12b6-42fe-8318-0249722d551b'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'dlucero15@casa.chinchonazo.app', '{"username": "dlucero15", "first_name": "Daniel", "last_name": "Lucero"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '13 days', now() - interval '13 days'),
+('34ebbc00-a21c-4c96-9b1d-3a6a9385e8d2'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'liliana95@casa.chinchonazo.app', '{"username": "liliana95", "first_name": "Liliana", "last_name": "Barrios"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '23 days', now() - interval '23 days'),
+('4d102bd4-e1a6-4684-8df4-afcb31605147'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nestor.ojeda@casa.chinchonazo.app', '{"username": "nestor.ojeda", "first_name": "Néstor", "last_name": "Ojeda"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '10 days', now() - interval '10 days'),
+('e6b5784b-562b-4621-bcc5-b2351f8b8edd'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cristina.godoy@casa.chinchonazo.app', '{"username": "cristina.godoy", "first_name": "Cristina", "last_name": "Godoy"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '72 days', now() - interval '72 days'),
+('e4e76840-c252-4fc6-bff4-c92ca76ae2d9'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'migucorr7@casa.chinchonazo.app', '{"username": "migucorr7", "first_name": "Miguel", "last_name": "Correa"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '29 days', now() - interval '29 days'),
+('0e02991a-1301-4a5f-b0c5-e8172dfb2e40'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adriana.gallardo@casa.chinchonazo.app', '{"username": "adriana.gallardo", "first_name": "Adriana", "last_name": "Gallardo"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '14 days', now() - interval '14 days'),
+('60d9d600-8c4f-420c-952d-16fc356b2d81'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'eduardo.molina@casa.chinchonazo.app', '{"username": "eduardo.molina", "first_name": "Eduardo", "last_name": "Molina"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '51 days', now() - interval '51 days'),
+('08386b6b-ae25-4ad9-b88e-a9ee7a8abb59'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'monica_acos@casa.chinchonazo.app', '{"username": "monica_acos", "first_name": "Mónica", "last_name": "Acosta"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '57 days', now() - interval '57 days'),
+('48baebe7-6b7d-406c-aeb1-312e0b74fc29'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sergio_roja@casa.chinchonazo.app', '{"username": "sergio_roja", "first_name": "Sergio", "last_name": "Rojas"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '69 days', now() - interval '69 days'),
+('5ce70836-3c40-4477-a214-e35a5f89f3f2'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'patricia66@casa.chinchonazo.app', '{"username": "patricia66", "first_name": "Patricia", "last_name": "Núñez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '17 days', now() - interval '17 days'),
+('6e3c2b9f-9e90-4979-a9b8-147de35e96e3'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'moreno_ric@casa.chinchonazo.app', '{"username": "moreno_ric", "first_name": "Ricardo", "last_name": "Moreno"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '40 days', now() - interval '40 days'),
+('9ad2297b-9860-4a10-8cc3-51c62a980ed2'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'suarez_ali@casa.chinchonazo.app', '{"username": "suarez_ali", "first_name": "Alicia", "last_name": "Suárez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '49 days', now() - interval '49 days'),
+('8190a0d1-1737-4929-9a9b-dca0d18cb820'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'walter_pera@casa.chinchonazo.app', '{"username": "walter_pera", "first_name": "Walter", "last_name": "Peralta"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '65 days', now() - interval '65 days'),
+('2f196a78-4584-43fa-9446-4b11f65bb55d'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'elena.herrera@casa.chinchonazo.app', '{"username": "elena.herrera", "first_name": "Elena", "last_name": "Herrera"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '25 days', now() - interval '25 days'),
+('ace8c2ee-d612-44cd-bbfb-29287cd06834'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'oescobar11@casa.chinchonazo.app', '{"username": "oescobar11", "first_name": "Oscar", "last_name": "Escobar"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '52 days', now() - interval '52 days'),
+('12c6fa83-da6b-404a-91cc-fe3ad8e5076d'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'viviana_rios@casa.chinchonazo.app', '{"username": "viviana_rios", "first_name": "Viviana", "last_name": "Ríos"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '51 days', now() - interval '51 days'),
+('3462980b-92c3-4ee5-a6eb-be366d603e76'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'gustavo95@casa.chinchonazo.app', '{"username": "gustavo95", "first_name": "Gustavo", "last_name": "Domínguez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '28 days', now() - interval '28 days'),
+('2aef3164-72ab-486d-ac92-1c93116c818e'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'la_rosa@casa.chinchonazo.app', '{"username": "la_rosa", "first_name": "Rosa", "last_name": "Luna"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '26 days', now() - interval '26 days'),
+('6b4f6a63-44b7-484e-8ee0-65b6851c9742'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fernandol42@casa.chinchonazo.app', '{"username": "fernandol42", "first_name": "Fernando", "last_name": "Ledesma"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '43 days', now() - interval '43 days'),
+('4e040c20-9251-442b-8fc8-a9cfc827f9d3'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'claudia77@casa.chinchonazo.app', '{"username": "claudia77", "first_name": "Claudia", "last_name": "Ibarra"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '51 days', now() - interval '51 days'),
+('25a71c59-ff03-468a-85b4-a9d18b6b86e4'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'luis_vill@casa.chinchonazo.app', '{"username": "luis_vill", "first_name": "Luis", "last_name": "Villalba"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '35 days', now() - interval '35 days'),
+('534d0532-4529-4f79-9d6a-f6265c8a35aa'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ines_bust@casa.chinchonazo.app', '{"username": "ines_bust", "first_name": "Inés", "last_name": "Bustos"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '64 days', now() - interval '64 days'),
+('b95c827e-dd43-4b9c-b6bb-b5379c7ee460'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'gimenez_mar@casa.chinchonazo.app', '{"username": "gimenez_mar", "first_name": "Mariano", "last_name": "Giménez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '63 days', now() - interval '63 days'),
+('cb73635b-35fe-4ad9-be4c-9f832a30cbc1'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'flortole2@casa.chinchonazo.app', '{"username": "flortole2", "first_name": "Florencia", "last_name": "Toledo"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '73 days', now() - interval '73 days'),
+('f13c3cf5-58cb-4d48-ae98-44001d519690'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'el_ayala@casa.chinchonazo.app', '{"username": "el_ayala", "first_name": "Nicolás", "last_name": "Ayala"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '52 days', now() - interval '52 days'),
+('943181df-ce53-4f64-8dab-964d5401dad8'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'agustina_fune@casa.chinchonazo.app', '{"username": "agustina_fune", "first_name": "Agustina", "last_name": "Funes"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '48 days', now() - interval '48 days'),
+('d6bf7bd7-c9a6-4113-86b5-270d4773574b'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'el_juarez@casa.chinchonazo.app', '{"username": "el_juarez", "first_name": "Facundo", "last_name": "Juárez"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '54 days', now() - interval '54 days'),
+('76ce81bb-c0c8-4b30-b09b-1760080fbd85'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'navarro_cam@casa.chinchonazo.app', '{"username": "navarro_cam", "first_name": "Camila", "last_name": "Navarro"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '29 days', now() - interval '29 days'),
+('a8f7608c-ed69-44ba-8069-f957ac285441'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'joaquin_quir@casa.chinchonazo.app', '{"username": "joaquin_quir", "first_name": "Joaquín", "last_name": "Quiroga"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '28 days', now() - interval '28 days'),
+('443d9873-aaa7-4925-9edf-3b2614e53e59'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'julieta62@casa.chinchonazo.app', '{"username": "julieta62", "first_name": "Julieta", "last_name": "Vega"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '55 days', now() - interval '55 days'),
+('871f172c-89fe-4e6a-afc3-0e0c13a97efd'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'matias.ortiz@casa.chinchonazo.app', '{"username": "matias.ortiz", "first_name": "Matías", "last_name": "Ortiz"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '53 days', now() - interval '53 days'),
+('d8ff156b-1e6c-4326-b666-53a0492bbe49'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'valentina95@casa.chinchonazo.app', '{"username": "valentina95", "first_name": "Valentina", "last_name": "Urquiza"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '22 days', now() - interval '22 days'),
+('98fd356f-22f3-4f81-a761-660753ccc0e7'::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'el_arias@casa.chinchonazo.app', '{"username": "el_arias", "first_name": "Emilio", "last_name": "Arias"}'::jsonb, '{"provider":"casa","providers":["casa"]}'::jsonb, now() - interval '11 days', now() - interval '11 days')
+on conflict (id) do nothing;
+
+alter table public.profiles enable trigger truco_notify_signup;
+
+with b(id, points, wins, played) as (values
+('695408dc-6eef-4ca4-b8fd-0c5964dddf14'::uuid, 100, 4, 9),
+('0d24f71c-5380-4f17-8cce-18d21d6ac59c'::uuid, 11, 1, 3),
+('d491552e-0493-43a5-a6a7-d883729454b2'::uuid, 61, 2, 5),
+('0120d265-3238-4496-ae0e-712eb6d41206'::uuid, 1447, 46, 87),
+('ff064635-8cf5-408f-a6c6-d62349c1584e'::uuid, 283, 7, 20),
+('0b95157d-ea58-468e-9b8b-02d70d057795'::uuid, 2269, 95, 200),
+('c045fde3-1299-495a-8167-5d5655c1011c'::uuid, 2231, 84, 161),
+('b2dfb43b-d168-4350-8678-376972411be6'::uuid, 3378, 121, 257),
+('7a21f139-f829-4800-92ac-1a7eb12ff6e5'::uuid, 1071, 34, 70),
+('c9f0a190-c9f5-467f-b671-1f9290450824'::uuid, 18, 2, 5),
+('d39b2bff-9595-49b7-b887-f96213c67a8a'::uuid, 15, 3, 6),
+('eb1aff1c-4510-4733-a769-081ac37487d0'::uuid, 2575, 91, 200),
+('ab666307-7c7c-43bb-af4d-17ab713c49a6'::uuid, 2458, 58, 166),
+('3d075692-5029-4a95-9fd0-6da4de8ab74b'::uuid, 3529, 120, 233),
+('f4fd505e-d6ab-4d03-babd-b27bcae2d218'::uuid, 22, 1, 3),
+('c92bdfd5-1bba-4330-9cb9-fd32439b05ff'::uuid, 993, 25, 72),
+('197e71f4-603c-430c-938b-f1ed6f5f5b78'::uuid, 1644, 65, 128),
+('391453e8-12b6-42fe-8318-0249722d551b'::uuid, 2572, 88, 214),
+('34ebbc00-a21c-4c96-9b1d-3a6a9385e8d2'::uuid, 2771, 71, 207),
+('4d102bd4-e1a6-4684-8df4-afcb31605147'::uuid, 1885, 45, 124),
+('e6b5784b-562b-4621-bcc5-b2351f8b8edd'::uuid, 542, 20, 36),
+('e4e76840-c252-4fc6-bff4-c92ca76ae2d9'::uuid, 1198, 64, 113),
+('0e02991a-1301-4a5f-b0c5-e8172dfb2e40'::uuid, 1616, 47, 101),
+('60d9d600-8c4f-420c-952d-16fc356b2d81'::uuid, 2755, 80, 180),
+('08386b6b-ae25-4ad9-b88e-a9ee7a8abb59'::uuid, 2290, 81, 143),
+('48baebe7-6b7d-406c-aeb1-312e0b74fc29'::uuid, 3, 1, 4),
+('5ce70836-3c40-4477-a214-e35a5f89f3f2'::uuid, 1615, 79, 139),
+('6e3c2b9f-9e90-4979-a9b8-147de35e96e3'::uuid, 1971, 75, 136),
+('9ad2297b-9860-4a10-8cc3-51c62a980ed2'::uuid, 1068, 25, 69),
+('8190a0d1-1737-4929-9a9b-dca0d18cb820'::uuid, 1096, 45, 88),
+('2f196a78-4584-43fa-9446-4b11f65bb55d'::uuid, 2290, 67, 159),
+('ace8c2ee-d612-44cd-bbfb-29287cd06834'::uuid, 384, 13, 36),
+('12c6fa83-da6b-404a-91cc-fe3ad8e5076d'::uuid, 2675, 77, 170),
+('3462980b-92c3-4ee5-a6eb-be366d603e76'::uuid, 103, 3, 8),
+('2aef3164-72ab-486d-ac92-1c93116c818e'::uuid, 800, 21, 49),
+('6b4f6a63-44b7-484e-8ee0-65b6851c9742'::uuid, 1696, 63, 119),
+('4e040c20-9251-442b-8fc8-a9cfc827f9d3'::uuid, 1722, 41, 106),
+('25a71c59-ff03-468a-85b4-a9d18b6b86e4'::uuid, 394, 10, 24),
+('534d0532-4529-4f79-9d6a-f6265c8a35aa'::uuid, 202, 5, 15),
+('b95c827e-dd43-4b9c-b6bb-b5379c7ee460'::uuid, 315, 12, 29),
+('cb73635b-35fe-4ad9-be4c-9f832a30cbc1'::uuid, 2050, 45, 133),
+('f13c3cf5-58cb-4d48-ae98-44001d519690'::uuid, 3302, 161, 283),
+('943181df-ce53-4f64-8dab-964d5401dad8'::uuid, 637, 19, 45),
+('d6bf7bd7-c9a6-4113-86b5-270d4773574b'::uuid, 766, 18, 51),
+('76ce81bb-c0c8-4b30-b09b-1760080fbd85'::uuid, 547, 24, 48),
+('a8f7608c-ed69-44ba-8069-f957ac285441'::uuid, 675, 33, 58),
+('443d9873-aaa7-4925-9edf-3b2614e53e59'::uuid, 151, 10, 18),
+('871f172c-89fe-4e6a-afc3-0e0c13a97efd'::uuid, 1791, 90, 157),
+('d8ff156b-1e6c-4326-b666-53a0492bbe49'::uuid, 2233, 71, 182),
+('98fd356f-22f3-4f81-a761-660753ccc0e7'::uuid, 2772, 103, 211)
+), bots as (
+  insert into public.chinchon_bots (user_id) select id from b on conflict (user_id) do nothing returning user_id
+)
+insert into public.chinchon_stats_base (user_id, points, wins, played)
+select id, points, wins, played from b
+on conflict (user_id) do nothing;
+
+commit;

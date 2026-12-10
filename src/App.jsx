@@ -15,6 +15,7 @@ import Icon from './components/Icon.jsx'
 import Logo from './components/Logo.jsx'
 import CpuSetup from './components/CpuSetup.jsx'
 import OnlineHome from './components/OnlineHome.jsx'
+import { useOpenTables, TablePreview } from './components/OpenTables.jsx'
 import { useNotifications, Toast, Bell } from './components/Notifications.jsx'
 
 const PROFILE_KEY = 'chinchon.profile'
@@ -139,6 +140,17 @@ function Main({ profile, setProfile }) {
       api.profilesByIds(missing).then((ps) => setPeople((p) => ({ ...p, ...Object.fromEntries(ps.map((x) => [x.id, x])) })))
   }, [roomUserIds]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Mesas públicas (solo mientras se mira la lista o una mesa)
+  const lobby = useOpenTables(screen.name === 'online' || screen.name === 'peek')
+  const [myPoints, setMyPoints] = useState(0)
+  useEffect(() => {
+    if (screen.name !== 'online') return
+    api
+      .pointsByIds([profile.id])
+      .then((r) => setMyPoints(r[profile.id]?.points ?? 0))
+      .catch(() => {})
+  }, [screen.name, profile.id])
+
   // Notificaciones (aviso arriba + campanita)
   const notif = useNotifications({ profile, friends, rooms: Object.values(rooms), people })
   const notifHandlers = {
@@ -188,6 +200,19 @@ function Main({ profile, setProfile }) {
           profile={profile}
           people={people}
           onView={upsertRoom}
+          onBack={() => go('online')}
+        />
+      </div>
+    )
+  }
+
+  if (screen.name === 'peek') {
+    return withToast(
+      <div className="screen">
+        <TablePreview
+          lobby={lobby}
+          roomId={screen.roomId}
+          onJoin={async (roomId) => openRoom(await api.joinRoom({ roomId }))}
           onBack={() => go('online')}
         />
       </div>
@@ -259,6 +284,10 @@ function Main({ profile, setProfile }) {
           onFriends={() => go('friends')}
           onOpenRoom={(id) => go('room', { roomId: id })}
           onJoinCode={async (code) => openRoom(await api.joinRoom({ code }))}
+          lobby={lobby}
+          profile={profile}
+          myPoints={myPoints}
+          onPeek={(roomId) => go('peek', { roomId })}
           onRanking={() => go('ranking', { from: 'online' })}
           onBack={() => go('home')}
         />
@@ -309,7 +338,7 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
       ? `${playing} ${playing === 1 ? 'partida' : 'partidas'} en curso`
       : friends.incoming.length
         ? `${friends.incoming.length} ${friends.incoming.length === 1 ? 'pedido' : 'pedidos'} de amistad`
-        : 'Con amigos o por código. Suman puntos'
+        : 'Mesas abiertas o con amigos. Suman puntos'
 
   return (
     <main className="home">

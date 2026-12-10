@@ -157,9 +157,28 @@ export const createRoom = (opts) => server('create', opts).then((d) => d.view)
 export const joinRoom = (where) => server('join', where).then((d) => d.view)
 export const declineRoom = (roomId) => server('decline', { roomId })
 export const startRoom = (roomId) => server('start', { roomId }).then((d) => d.view)
+/** Levantarse de una sala que todavía no arrancó. */
+export const leaveRoom = (roomId) => server('leave', { roomId })
 export const actRoom = (roomId, action) => server('act', { roomId, action }).then((d) => d.view)
 export const dismissRoom = (roomId) => server('dismiss', { roomId })
 export const timeoutRoom = (roomId) => server('timeout', { roomId }).then((d) => d.view)
+
+/** Mesas públicas (esperando gente o en juego) que se movieron en los últimos 45 minutos. */
+export async function openTables() {
+  const since = new Date(Date.now() - 45 * 60 * 1000).toISOString()
+  return check(
+    await sb.from('chinchon_lobby').select('*').gt('updated_at', since).order('created_at', { ascending: false }).limit(60)
+  )
+}
+
+/** Avisa cuando cambia la lista de mesas. */
+export function subscribeLobby(cb) {
+  const channel = sb
+    .channel('chinchon-lobby')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chinchon_lobby' }, () => cb())
+    .subscribe()
+  return () => sb.removeChannel(channel)
+}
 
 /** Mi vista de una partida (por si se perdió algún aviso en tiempo real). */
 export async function getRoomView(roomId, myId) {
@@ -188,6 +207,13 @@ export function subscribeRooms(myId, cb) {
 
 // ---------- Ranking ----------
 /** scope: 'global' | 'friends'; period: 'month' | 'all'. Incluye siempre mi fila. */
+/** Puntos históricos (y nivel) de varios jugadores: { [id]: { points, wins, played } }. */
+export async function pointsByIds(ids) {
+  if (!ids.length) return {}
+  const rows = check(await sb.rpc('chinchon_points', { p_ids: ids }))
+  return Object.fromEntries(rows.map((r) => [r.user_id, { points: Number(r.points), wins: Number(r.wins), played: Number(r.played) }]))
+}
+
 export async function chinchonRanking(scope = 'global', period = 'month') {
   return check(await sb.rpc('chinchon_ranking', { p_scope: scope, p_period: period, lim: 50 }))
 }

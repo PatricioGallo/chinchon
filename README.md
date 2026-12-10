@@ -10,6 +10,15 @@ Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). S
 - Reenganche una vez por jugador, con el puntaje más alto de los que siguen.
 - Ranking (online contra personas): ganar = 10 por rival vencido, +10 con chinchón, +5 sin reengancharse;
   terminar perdiendo = 1; abandonar = 0. Máximo 3 victorias por día contra el mismo rival. Global o entre amigos (histórico).
+- Niveles: 12, como las cartas de un palo (el nivel N se muestra con el N de oro), de Mirón a Chinchón.
+  Salen de los puntos históricos; cada escalón cuesta 1,4 veces el anterior (ver `src/server/levels.js`).
+- Mesas privadas: con amigos invitados o por código; la compu completa si falta alguien.
+- Mesas públicas: aparecen en la lista de mesas abiertas, hasta 6 jugadores y sin compu. Con dos ya se arranca.
+  Antes de sentarse se ve quién está y cuántos puntos lleva cada uno. Quien se sienta con la partida empezada
+  entra en la mano siguiente con el puntaje del que más tiene. Quien se levanta (o no juega 3 veces seguidas) deja
+  el lugar libre y cuenta como abandono.
+- 50 jugadores de la casa (`supabase/bots_seed.sql`): los juega el servidor. Un trabajo programado (`bots_tick`,
+  cada 30 s) mantiene entre 8 y 12 mesas en la lista, se sienta con quien espera solo y cierra partidas trabadas.
 
 ## Desarrollo
 

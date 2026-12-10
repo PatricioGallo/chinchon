@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { roomTitle } from '../roomText.js'
+import { OpenTablesList } from './OpenTables.jsx'
 
-/** Online: tus partidas, crear una nueva, amigos y entrar con código. */
-export default function OnlineHome({ friends, rooms, onNew, onFriends, onOpenRoom, onJoinCode, onRanking, onBack }) {
+/** Online: tus partidas, mesas abiertas, crear una mesa, amigos y entrar con código. */
+export default function OnlineHome({ friends, rooms, lobby, profile, myPoints, onNew, onFriends, onOpenRoom, onJoinCode, onPeek, onRanking, onBack }) {
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState('')
   const invited = (r) => r.status === 'waiting' && r.seats[r.mySeat]?.type === 'user' && !r.seats[r.mySeat].joined
-  const active = rooms.filter((r) => !invited(r) && ['waiting', 'playing'].includes(r.status))
-  const finished = rooms.filter((r) => r.status === 'finished').slice(0, 3)
+  const active = rooms.filter((r) => !invited(r) && ['waiting', 'playing'].includes(r.status) && r.mySeat !== -1)
+  const finished = rooms.filter((r) => r.status === 'finished' && r.match).slice(0, 3)
+  const status = (r) => {
+    if (r.status === 'waiting') return r.visibility === 'public' ? 'mesa pública, esperando gente' : `esperando jugadores (${r.code})`
+    const m = r.match
+    if (m?.joining?.[r.mySeat]) return 'entrás la mano que viene'
+    return `vas con ${m?.scores[r.mySeat] ?? 0}${m?.hand?.turn === r.mySeat && !m?.hand?.finished ? ' · te toca' : ''}`
+  }
 
   return (
     <main className="online-home">
@@ -23,12 +30,7 @@ export default function OnlineHome({ friends, rooms, onNew, onFriends, onOpenRoo
             {active.map((r) => (
               <button key={r.id} className="room-row" onClick={() => onOpenRoom(r.id)}>
                 <span>
-                  {roomTitle(r.players, r.limit)}{' '}
-                  <span className="muted">
-                    {r.status === 'waiting'
-                      ? `esperando jugadores (${r.code})`
-                      : `vas con ${r.match?.scores[r.mySeat] ?? 0}${r.match?.hand?.turn === r.mySeat && !r.match?.hand?.finished ? ' · te toca' : ''}`}
-                  </span>
+                  {roomTitle(r.players, r.limit)} <span className="muted">{status(r)}</span>
                 </span>
                 <span className="tag tag-gold">{r.status === 'waiting' ? 'Sala' : 'Seguir'}</span>
               </button>
@@ -39,12 +41,17 @@ export default function OnlineHome({ friends, rooms, onNew, onFriends, onOpenRoo
 
       <div className="lobby-actions">
         <button className="btn btn-primary" onClick={onNew}>
-          Nueva partida
+          Crear mesa
         </button>
         <button className="btn" onClick={onRanking}>
           Ranking
         </button>
       </div>
+
+      <section className="block">
+        <h2>Mesas abiertas</h2>
+        <OpenTablesList lobby={lobby} myId={profile.id} myPoints={myPoints} mine={rooms.map((r) => r.id)} onPeek={onPeek} />
+      </section>
 
       <section className="block">
         <button className="mode mode-friends" onClick={onFriends}>
@@ -70,7 +77,7 @@ export default function OnlineHome({ friends, rooms, onNew, onFriends, onOpenRoo
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Código de sala"
+            placeholder="Código de mesa privada"
             maxLength={5}
             autoCapitalize="characters"
             autoCorrect="off"
@@ -88,7 +95,8 @@ export default function OnlineHome({ friends, rooms, onNew, onFriends, onOpenRoo
       </section>
 
       <p className="muted small center">
-        Las partidas online contra personas suman puntos para el ranking. Invitá amigos o pasales el código de la sala.
+        Las partidas online contra personas suman puntos para el ranking. En las mesas públicas te podés sentar aunque la
+        partida ya haya empezado: entrás con los puntos del que más tiene.
       </p>
     </main>
   )

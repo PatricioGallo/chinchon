@@ -3,9 +3,15 @@ import { displayName } from '../api/shared.js'
 import { CPU_NAMES } from '../roomText.js'
 import { LIMITS } from '../engine/game.js'
 
-/** Armar una partida con amigos: cuántos juegan y quién va en cada lugar. */
+/**
+ * Crear una mesa.
+ * Privada: con amigos invitados o quien tenga el código (la compu puede completar).
+ * Pública: aparece en la lista de mesas; con dos ya se arranca y el resto se suma cuando quiera.
+ */
 export default function NewOnline({ friends, preset, onCreate, onBack }) {
-  const [players, setPlayers] = useState(2)
+  const [visibility, setVisibility] = useState(preset ? 'private' : 'public')
+  const isPublic = visibility === 'public'
+  const [players, setPlayers] = useState(preset ? 2 : 6)
   const [limit, setLimit] = useState(100)
   const presetValue = preset ? `friend:${preset.id}` : null
   // Lugares 1..5 (el 0 sos vos)
@@ -23,12 +29,16 @@ export default function NewOnline({ friends, preset, onCreate, onBack }) {
     setBusy(true)
     setError('')
     try {
+      if (isPublic) {
+        await onCreate({ players, limit, visibility })
+        return
+      }
       const list = [null]
       for (let s = 1; s < players; s++) {
         const v = seats[s]
         list.push(v === 'cpu' ? 'cpu' : v === 'open' ? null : { userId: v.slice(7) })
       }
-      await onCreate({ players, limit, seats: list })
+      await onCreate({ players, limit, seats: list, visibility })
     } catch (e) {
       setError(e.message)
       setBusy(false)
@@ -40,9 +50,23 @@ export default function NewOnline({ friends, preset, onCreate, onBack }) {
       <button className="back" onClick={onBack}>
         ‹ Volver
       </button>
-      <h2 className="page-title">Jugar con amigos</h2>
+      <h2 className="page-title">Crear mesa</h2>
 
-      <p className="field-label">¿Cuántos juegan?</p>
+      <div className="segmented segmented-2" role="tablist" aria-label="Tipo de mesa">
+        <button role="tab" aria-selected={isPublic} onClick={() => setVisibility('public')}>
+          Pública
+        </button>
+        <button role="tab" aria-selected={!isPublic} onClick={() => setVisibility('private')}>
+          Privada
+        </button>
+      </div>
+      <p className="muted small">
+        {isPublic
+          ? 'Aparece en la lista de mesas abiertas. Con dos jugadores ya podés arrancar, y si alguien se sienta con la partida empezada entra con los puntos del que más tiene.'
+          : 'Solo para tus amigos: invitalos o pasales el código de la mesa. Si falta alguien, la compu completa.'}
+      </p>
+
+      <p className="field-label">{isPublic ? '¿Hasta cuántos jugadores?' : '¿Cuántos juegan?'}</p>
       <div className="segmented segmented-6" role="tablist">
         {[2, 3, 4, 5, 6].map((k) => (
           <button key={k} role="tab" aria-selected={players === k} onClick={() => setPlayers(k)}>
@@ -60,6 +84,7 @@ export default function NewOnline({ friends, preset, onCreate, onBack }) {
         ))}
       </div>
 
+      {!isPublic && (
       <section className="panel">
         {[...Array(players - 1).keys()].map((i) => {
           const seat = i + 1
@@ -82,11 +107,12 @@ export default function NewOnline({ friends, preset, onCreate, onBack }) {
           <p className="muted small">Todavía no tenés amigos. Podés crear la sala y pasarle el código a quien quieras.</p>
         )}
       </section>
+      )}
 
-      {repeated && <p className="form-error">Elegiste al mismo amigo en dos lugares.</p>}
+      {!isPublic && repeated && <p className="form-error">Elegiste al mismo amigo en dos lugares.</p>}
       {error && <p className="form-error">{error}</p>}
-      <button className="btn btn-primary" disabled={busy || repeated} onClick={create}>
-        {busy ? 'Creando…' : 'Crear partida e invitar'}
+      <button className="btn btn-primary" disabled={busy || (!isPublic && repeated)} onClick={create}>
+        {busy ? 'Creando…' : isPublic ? 'Abrir mesa pública' : 'Crear mesa e invitar'}
       </button>
     </main>
   )

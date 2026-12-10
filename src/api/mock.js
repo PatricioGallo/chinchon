@@ -146,8 +146,8 @@ export function subscribeFriendships(myId, cb) {
 // ---------- Partidas online (el "servidor" corre acá mismo) ----------
 function persist(d, room) {
   d.rooms[room.id] = room
-  for (const uid of rooms.invitedUserIds(room)) {
-    d.views[room.id] ??= {}
+  d.views[room.id] ??= {}
+  for (const uid of new Set([...rooms.viewerIds(room), ...Object.keys(d.views[room.id])])) {
     if (d.views[room.id][uid] !== 'dismissed') d.views[room.id][uid] = rooms.viewForUser(room, uid)
   }
   save(d)
@@ -158,11 +158,11 @@ const me = () => {
   return id
 }
 
-export async function createRoom({ players, limit, seats }) {
+export async function createRoom({ players, limit, seats, visibility }) {
   await net()
   const d = db()
   const uid = me()
-  const room = rooms.createRoom({ id: crypto.randomUUID(), code: rooms.newCode(), hostId: uid, players, limit, seats })
+  const room = rooms.createRoom({ id: crypto.randomUUID(), code: rooms.newCode(), hostId: uid, players, limit, seats, visibility })
   persist(d, room)
   return rooms.viewForUser(room, uid)
 }
@@ -186,9 +186,37 @@ export async function declineRoom(roomId) {
 export async function startRoom(roomId) {
   await net()
   const d = db()
-  const room = rooms.startWithCpu(d.rooms[roomId], me())
+  const room = rooms.startRoom(d.rooms[roomId], me())
   persist(d, room)
   return rooms.viewForUser(room, me())
+}
+export async function leaveRoom(roomId) {
+  await net()
+  const d = db()
+  const room = rooms.leaveWaiting(d.rooms[roomId], me())
+  persist(d, room)
+  if (d.views[roomId]) d.views[roomId][me()] = 'dismissed'
+  save(d)
+}
+export async function openTables() {
+  await net()
+  const now = new Date().toISOString()
+  return Object.values(db().rooms)
+    .map((r) => {
+      const e = rooms.lobbyEntry(r)
+      return e && { ...e, created_at: now, updated_at: now }
+    })
+    .filter(Boolean)
+}
+export function subscribeLobby(cb) {
+  const onStorage = (e) => e.key === KEY && cb()
+  window.addEventListener('storage', onStorage)
+  const listener = { myId: null, fire: cb }
+  roomListeners.add(listener)
+  return () => {
+    window.removeEventListener('storage', onStorage)
+    roomListeners.delete(listener)
+  }
 }
 export async function actRoom(roomId, action) {
   await net()
@@ -266,10 +294,10 @@ export async function chinchonRanking(scope = 'global', period = 'month') {
     if (won) stats[id].wins++
   }
   for (const room of Object.values(d.rooms)) {
-    if (room.status !== 'finished') continue
+    if (room.status !== 'finished' || !room.match) continue
     const m = room.match
     const present = room.seats.filter((s) => s.type === 'user').map((s) => s.userId)
-    const humans = [...new Set([...present, ...room.seats.filter((s) => s.leftBy).map((s) => s.leftBy)])]
+    const humans = [...new Set([...present, ...room.seats.filter((s) => s.leftBy).map((s) => s.leftBy), ...(room.gone ?? [])])]
     if (humans.length < 2) continue
     const w = room.seats[m.winner]?.type === 'user' ? room.seats[m.winner].userId : null
     for (const id of humans) {
@@ -293,4 +321,9 @@ export async function chinchonRanking(scope = 'global', period = 'month') {
   rows.forEach((r, i) => (r.pos = i > 0 && r.points === rows[i - 1].points && r.wins === rows[i - 1].wins ? rows[i - 1].pos : i + 1))
   void period
   return rows
+}
+
+export async function pointsByIds(ids) {
+  const rows = await chinchonRanking('global', 'all')
+  return Object.fromEntries(rows.filter((r) => ids.includes(r.user_id)).map((r) => [r.user_id, { points: r.points, wins: r.wins, played: r.played }]))
 }

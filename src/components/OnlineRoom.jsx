@@ -6,6 +6,7 @@ import { displayName } from '../api/shared.js'
 import { CPU_NAMES, roomTitle } from '../roomText.js'
 import Table from './Table.jsx'
 import Avatar from './Avatar.jsx'
+import { LevelBadge } from './Level.jsx'
 
 /** Sala online: espera de jugadores y mesa. `room` es mi vista (llega en tiempo real). */
 export default function OnlineRoom({ room, profile, people, onBack, onView }) {
@@ -15,6 +16,18 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
   const seen = useRef(null)
   const [optimistic, setOptimistic] = useState(null) // jugada propia mostrada antes de que conteste el servidor
   const [deadline, setDeadline] = useState(null)
+  const isPublic = room.visibility === 'public'
+
+  // Nivel de cada uno (en las públicas, para saber con quién se juega)
+  const [levels, setLevels] = useState({})
+  const seatIds = room.seats.filter((s) => s.type === 'user').map((s) => s.userId).sort().join(',')
+  useEffect(() => {
+    if (!isPublic || !seatIds) return
+    api
+      .pointsByIds(seatIds.split(','))
+      .then((r) => setLevels(Object.fromEntries(seatIds.split(',').map((id) => [id, r[id]?.points ?? 0]))))
+      .catch(() => {})
+  }, [seatIds, isPublic])
 
   // Cada vez que cambia la partida arranca el tiempo de la jugada siguiente
   useEffect(() => {
@@ -45,7 +58,7 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
   const names = room.seats.map((s, i) => {
     if (i === room.mySeat) return 'Vos'
     if (s.type === 'cpu') return CPU_NAMES[i]
-    if (s.type === 'open') return 'Libre'
+    if (s.type === 'open') return 'Lugar libre'
     const p = people[s.userId]
     return p ? p.first_name || p.username : 'Jugador'
   })
@@ -57,10 +70,10 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
     const prev = seen.current
     seen.current = moves
     if (prev === null || moves <= prev) return // al abrir la sala no repetimos lo viejo
-    const fresh = log.slice(-Math.min(moves - prev, log.length)).filter((e) => ['cut', 'timeout'].includes(e.t))
+    const fresh = log.slice(-Math.min(moves - prev, log.length)).filter((e) => ['cut', 'timeout', 'sit'].includes(e.t))
     for (const e of fresh) {
       if (e.seat === room.mySeat) continue
-      const text = e.t === 'cut' ? '¡Corto!' : 'Se le acabó el tiempo'
+      const text = e.t === 'cut' ? '¡Corto!' : e.t === 'sit' ? '¡Se sentó!' : 'Se le acabó el tiempo'
       const id = Math.random()
       setBubbles((b) => ({ ...b, [e.seat]: { text, id } }))
       setTimeout(() => setBubbles((b) => (b[e.seat]?.id === id ? { ...b, [e.seat]: undefined } : b)), 2200)
@@ -86,25 +99,35 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
     const isHost = room.hostId === profile.id
     const mine = room.seats[room.mySeat]
     const invitedNotJoined = mine?.type === 'user' && !mine.joined
+    const sitting = room.seats.filter((s) => s.type === 'user' && s.joined).length
+    const leave = () => run(async () => (await api.leaveRoom(room.id), onBack()))
     return (
       <main className="lobby">
         <button className="back" onClick={onBack}>
           ‹ Volver
         </button>
         <h2 className="page-title">{roomTitle(room.players, room.limit)}</h2>
-        <p className="code-line">
-          Código de la sala: <b className="code">{room.code}</b>
-        </p>
+        {isPublic ? (
+          <p className="muted">Mesa pública: aparece en la lista de mesas abiertas.</p>
+        ) : (
+          <p className="code-line">
+            Código de la sala: <b className="code">{room.code}</b>
+          </p>
+        )}
         <ul className="lobby-seats">
           {room.seats.map((s, i) => (
             <li key={i} className="lobby-seat">
               <Avatar profile={s.type === 'user' ? people[s.userId] : { username: s.type === 'cpu' ? CPU_NAMES[i] : '?' }} size={38} />
               <span className="person-text">
                 <b>{i === room.mySeat ? 'Vos' : s.type === 'cpu' ? CPU_NAMES[i] : s.type === 'open' ? 'Lugar libre' : displayName(people[s.userId])}</b>
-                <span className="muted">{s.type === 'cpu' ? 'La compu' : i === room.hostId ? '' : ''}</span>
+                {isPublic && s.type === 'user' ? (
+                  <LevelBadge points={levels[s.userId] ?? 0} />
+                ) : (
+                  <span className="muted">{s.type === 'cpu' ? 'La compu' : s.userId === room.hostId ? 'Anfitrión' : ''}</span>
+                )}
               </span>
               <span className={`tag ${s.type === 'cpu' || s.joined ? 'tag-ok' : ''}`}>
-                {s.type === 'cpu' ? 'Lista' : s.type === 'open' ? 'Con el código' : s.joined ? 'Adentro' : 'Invitado'}
+                {s.type === 'cpu' ? 'Lista' : s.type === 'open' ? (isPublic ? 'Libre' : 'Con el código') : s.joined ? 'Adentro' : 'Invitado'}
               </span>
             </li>
           ))}
@@ -119,6 +142,24 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
               No puedo
             </button>
           </div>
+        ) : isPublic ? (
+          <>
+            <p className="muted">
+              {sitting < 2
+                ? 'Esperando que se siente alguien más. Con dos ya se puede arrancar.'
+                : isHost
+                  ? 'Ya pueden jugar. Arrancá cuando quieras: los que lleguen después se suman en la mano siguiente.'
+                  : 'Esperando que el anfitrión arranque. Si se llena, arranca sola.'}
+            </p>
+            {isHost && (
+              <button className="btn btn-primary" disabled={busy || sitting < 2} onClick={() => run(() => api.startRoom(room.id))}>
+                Arrancar con {sitting}
+              </button>
+            )}
+            <button className="btn btn-ghost" disabled={busy} onClick={leave}>
+              Levantarme
+            </button>
+          </>
         ) : (
           <>
             <p className="muted">Esperando a que entren todos. La partida arranca sola cuando estén.</p>
@@ -127,8 +168,23 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
                 Arrancar ya, la compu completa
               </button>
             )}
+            <button className="btn btn-ghost" disabled={busy} onClick={leave}>
+              {isHost ? 'Cancelar la mesa' : 'Salir'}
+            </button>
           </>
         )}
+      </main>
+    )
+  }
+
+  if (room.mySeat === -1) {
+    return (
+      <main className="lobby">
+        <h2 className="page-title">Ya no estás en esta mesa</h2>
+        <p className="muted">Te levantaron de la mesa por no jugar varias veces seguidas.</p>
+        <button className="btn btn-primary" onClick={() => (api.dismissRoom(room.id), onBack())}>
+          Volver
+        </button>
       </main>
     )
   }
@@ -137,7 +193,7 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
     return (
       <main className="lobby">
         <h2 className="page-title">Partida cancelada</h2>
-        <p className="muted">Se fueron todos de la partida.</p>
+        <p className="muted">{room.leftBy && room.leftBy !== profile.id ? 'El anfitrión canceló la mesa.' : 'Se fueron todos de la partida.'}</p>
         <button className="btn btn-primary" onClick={() => (api.dismissRoom(room.id), onBack())}>
           Volver al inicio
         </button>
@@ -168,6 +224,7 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
         timer={{ deadline, total: TURN_MS, onExpire: expire }}
         onRestart={null}
         onQuit={() => (room.status === 'finished' ? (api.dismissRoom(room.id), onBack()) : onBack())}
+        leaveLabel={isPublic ? 'Levantarme' : 'Abandonar'}
         onLeave={room.status === 'playing' ? () => run(async () => (await api.actRoom(room.id, { type: 'leave' }), api.dismissRoom(room.id), onBack())) : null}
         onBack={onBack}
       />

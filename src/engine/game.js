@@ -7,6 +7,9 @@
 // sin comodín): gana la partida. Quien pasa los 100 queda afuera, salvo que se reenganche
 // (una vez por jugador): vuelve con el puntaje más alto de los que siguen.
 // No se puede cortar hasta que todos hayan jugado al menos un turno en la mano.
+//
+// Mesas públicas: puede haber lugares vacíos (empty). Quien se sienta a mitad de partida
+// espera a la mano siguiente (joining) y entra con el puntaje del que más tiene de los que siguen.
 
 import { newDeck, shuffle, bestMelds, attachCards, isChinchon, cardPoints } from './cards.js'
 
@@ -23,14 +26,18 @@ const push = (m, entry) => {
 
 export const LIMITS = [100, 75, 50, 25]
 
-export function createMatch({ players = 2, limit = 100 } = {}) {
+export function createMatch({ players = 2, limit = 100, empty = [] } = {}) {
   if (players < 2 || players > 6) throw new Error('Se juega de 2 a 6')
   if (!LIMITS.includes(limit)) limit = 100
+  const isEmpty = [...Array(players).keys()].map((s) => empty.includes(s))
+  if (isEmpty.filter((x) => !x).length < 2) throw new Error('Hacen falta al menos dos jugadores')
   return {
     players,
     limit,
     scores: Array(players).fill(0),
-    out: Array(players).fill(false),
+    out: isEmpty.slice(),
+    empty: isEmpty,
+    joining: Array(players).fill(false),
     reenganche: Array(players).fill(false),
     dealer: players - 1,
     handNo: 0,
@@ -53,6 +60,18 @@ export function nextActive(m, seat) {
 export function deal(prev, random = Math.random) {
   const m = clone(prev)
   if (m.winner !== null) throw new Error('La partida terminó')
+  // Los que se sentaron durante la mano anterior entran con el puntaje más alto de los que siguen
+  if (m.joining?.some(Boolean)) {
+    const top = Math.max(0, ...activeSeats(m).map((s) => m.scores[s]))
+    m.joining.forEach((j, s) => {
+      if (!j) return
+      m.joining[s] = false
+      m.out[s] = false
+      m.reenganche[s] = false
+      m.scores[s] = top
+      push(m, { t: 'join', seat: s, score: top })
+    })
+  }
   if (m.handNo > 0 || m.out[m.dealer]) m.dealer = nextActive(m, m.dealer)
   m.handNo++
   const deck = shuffle(newDeck(), random)
@@ -235,6 +254,57 @@ function scoreHand(m, cutter, cutCard) {
   h.result = { cutter, cutCard, chinchon, rows: order.map((s) => rows[s]), events }
 }
 
+/** Alguien se sienta en un lugar vacío: juega desde la mano siguiente. */
+export function joinSeat(prev, seat) {
+  const m = clone(prev)
+  if (m.winner !== null) throw new Error('La partida terminó')
+  if (!m.empty?.[seat]) throw new Error('Ese lugar está ocupado')
+  m.empty[seat] = false
+  m.joining[seat] = true
+  m.out[seat] = true // hasta que se reparta
+  m.scores[seat] = 0
+  push(m, { t: 'sit', seat })
+  return m
+}
+
+/**
+ * Alguien se levanta de la mesa (mesas públicas): su lugar queda vacío.
+ * Si estaba jugando la mano, sus cartas van abajo del mazo y sigue el próximo.
+ * Si queda uno solo jugando, gana él.
+ */
+export function removeSeat(prev, seat) {
+  const m = clone(prev)
+  if (!m.empty) m.empty = Array(m.players).fill(false)
+  if (!m.joining) m.joining = Array(m.players).fill(false)
+  if (m.empty[seat]) return m
+  const wasActive = !m.out[seat]
+  m.empty[seat] = true
+  m.joining[seat] = false
+  if (wasActive && m.winner === null) {
+    const h = m.hand
+    m.out[seat] = true
+    if (h && !h.finished) {
+      h.deck.unshift(...h.hands[seat])
+      h.hands[seat] = []
+      if (h.turn === seat) {
+        h.phase = 'draw'
+        h.drawnFromDiscard = null
+        h.turn = nextActive(m, seat)
+      }
+    }
+    push(m, { t: 'leave', seat })
+    const left = activeSeats(m)
+    if (left.length === 1) {
+      m.winner = left[0]
+      if (h) h.finished = true
+    }
+  } else {
+    m.out[seat] = true
+    push(m, { t: 'leave', seat })
+  }
+  return m
+}
+
 /** Lo que ve un jugador: sus cartas, cuántas tienen los demás, el pozo y el mazo. */
 export function viewFor(m, seat) {
   const h = m.hand
@@ -244,6 +314,8 @@ export function viewFor(m, seat) {
     scores: m.scores,
     out: m.out,
     reenganche: m.reenganche,
+    empty: m.empty ?? Array(m.players).fill(false),
+    joining: m.joining ?? Array(m.players).fill(false),
     dealer: m.dealer,
     handNo: m.handNo,
     winner: m.winner,

@@ -3,6 +3,9 @@ import * as api from '@api'
 import { displayName } from '../api/shared.js'
 import Avatar from './Avatar.jsx'
 import Icon, { Medal } from './Icon.jsx'
+import Card from './Card.jsx'
+import { LevelBadge, LevelProgress, LevelList } from './Level.jsx'
+import { levelOf } from '../server/levels.js'
 
 /** Ranking de chinchón (histórico): global o entre amigos. */
 export default function Ranking({ profile, onBack }) {
@@ -38,6 +41,7 @@ export default function Ranking({ profile, onBack }) {
         <span className="muted">
           {r.wins} {Number(r.wins) === 1 ? 'ganada' : 'ganadas'} de {r.played} · {pct(r)}%
         </span>
+        <LevelBadge points={r.points} />
       </span>
       <span className="rank-points">
         {r.points}
@@ -94,7 +98,7 @@ export default function Ranking({ profile, onBack }) {
       </section>
 
       <button className="rank-rules-toggle" onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
-        ¿Cómo se suman puntos? {showRules ? '▴' : '▾'}
+        ¿Cómo se suman puntos y niveles? {showRules ? '▴' : '▾'}
       </button>
       {showRules && (
         <section className="panel rank-rules">
@@ -116,6 +120,12 @@ export default function Ranking({ profile, onBack }) {
             Cuentan solo las partidas online contra personas (no contra la compu). Contra un mismo rival suman como mucho 3
             victorias por día.
           </p>
+          <h3 className="level-list-title">Niveles</h3>
+          <p className="muted small">
+            Con los puntos vas subiendo de nivel. Son 12, como las cartas de un palo: tu nivel se ve con su carta de oro en
+            el ranking y en las mesas.
+          </p>
+          <LevelList points={mine ? Number(mine.points) : null} />
         </section>
       )}
     </main>
@@ -138,6 +148,7 @@ export function HomeRanking({ profile, refresh, onOpen }) {
 
   const top = rows?.filter((r) => r.pos <= 5) ?? []
   const me = rows?.find((r) => r.user_id === profile.id)
+  const lv = levelOf(me ? Number(me.points) : 0)
   const Row = ({ r }) => (
     <li className={`rank-row ${r.user_id === profile.id ? 'is-me' : ''}`}>
       <span className="rank-pos">{r.pos <= 3 ? <Medal place={Number(r.pos)} /> : r.pos}</span>
@@ -145,6 +156,7 @@ export function HomeRanking({ profile, refresh, onOpen }) {
       <span className="person-text">
         <b>{r.user_id === profile.id ? 'Vos' : displayName(r)}</b>
       </span>
+      <LevelBadge points={r.points} showName={false} />
       <span className="rank-points">
         {r.points}
         <small>pts</small>
@@ -154,15 +166,14 @@ export function HomeRanking({ profile, refresh, onOpen }) {
   return (
     <section className="home-ranking">
       <button className="home-ranking-me" onClick={onOpen}>
-        <span className="home-ranking-icon" aria-hidden="true">
-          <Icon name="trophy" size={28} strokeWidth={1.7} />
-        </span>
+        <Card id={lv.card} size="lvl-lg" className="level-card" />
         <span className="person-text">
-          <span className="muted small">Tus puntos</span>
-          <b className="level-name">{me ? `${me.points} puntos` : 'Sin puntos todavía'}</b>
+          <span className="muted small">Nivel {lv.level} de 12</span>
+          <b className="level-name">{lv.name}</b>
           <span className="level-points">
-            {me ? `${me.wins} ${Number(me.wins) === 1 ? 'ganada' : 'ganadas'} de ${me.played}` : 'Ganá online para sumar'}
+            {me ? `${me.points} puntos · ${me.wins} ${Number(me.wins) === 1 ? 'ganada' : 'ganadas'} de ${me.played}` : 'Ganá online para sumar'}
           </span>
+          <LevelProgress points={me ? Number(me.points) : 0} />
         </span>
         <span className="world-rank">
           <span className="muted small">Puesto</span>
