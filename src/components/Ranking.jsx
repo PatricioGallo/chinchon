@@ -4,12 +4,9 @@ import { displayName } from '../api/shared.js'
 import Avatar from './Avatar.jsx'
 import Icon, { Medal } from './Icon.jsx'
 
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-
-/** Ranking de chinchón: global o entre amigos, del mes o histórico. */
+/** Ranking de chinchón (histórico): global o entre amigos. */
 export default function Ranking({ profile, onBack }) {
   const [scope, setScope] = useState('global')
-  const [period, setPeriod] = useState('month')
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const [showRules, setShowRules] = useState(false)
@@ -19,13 +16,13 @@ export default function Ranking({ profile, onBack }) {
     setRows(null)
     setError('')
     api
-      .chinchonRanking(scope, period)
+      .chinchonRanking(scope, 'all')
       .then((r) => alive && setRows(r))
       .catch((e) => alive && setError(e.message))
     return () => {
       alive = false
     }
-  }, [scope, period])
+  }, [scope])
 
   const top = rows?.filter((r) => r.pos <= 50) ?? []
   const mine = rows?.find((r) => r.user_id === profile.id)
@@ -64,17 +61,8 @@ export default function Ranking({ profile, onBack }) {
           Amigos
         </button>
       </div>
-      <div className="segmented segmented-2 segmented-soft" role="tablist" aria-label="Período">
-        <button role="tab" aria-selected={period === 'month'} onClick={() => setPeriod('month')}>
-          Este mes
-        </button>
-        <button role="tab" aria-selected={period === 'all'} onClick={() => setPeriod('all')}>
-          Histórico
-        </button>
-      </div>
 
       <section className="panel">
-        {period === 'month' && <p className="muted small rank-note">Ranking de {MONTHS[new Date().getMonth()]}: arranca de cero cada mes.</p>}
         {error ? (
           <p className="form-error">{error}</p>
         ) : !rows ? (
@@ -134,13 +122,13 @@ export default function Ranking({ profile, onBack }) {
   )
 }
 
-/** Ranking en el inicio: mi puesto del mes y los cinco primeros. */
+/** Ranking en el inicio: mi puesto y los cinco primeros. */
 export function HomeRanking({ profile, refresh, onOpen }) {
   const [rows, setRows] = useState(null)
   useEffect(() => {
     let alive = true
     api
-      .chinchonRanking('global', 'month')
+      .chinchonRanking('global', 'all')
       .then((r) => alive && setRows(r))
       .catch(() => alive && setRows((r) => r ?? []))
     return () => {
@@ -170,7 +158,7 @@ export function HomeRanking({ profile, refresh, onOpen }) {
           <Icon name="trophy" size={28} strokeWidth={1.7} />
         </span>
         <span className="person-text">
-          <span className="muted small">Tus puntos de {MONTHS[new Date().getMonth()]}</span>
+          <span className="muted small">Tus puntos</span>
           <b className="level-name">{me ? `${me.points} puntos` : 'Sin puntos todavía'}</b>
           <span className="level-points">
             {me ? `${me.wins} ${Number(me.wins) === 1 ? 'ganada' : 'ganadas'} de ${me.played}` : 'Ganá online para sumar'}
@@ -182,12 +170,12 @@ export function HomeRanking({ profile, refresh, onOpen }) {
         </span>
       </button>
       <h2 className="home-rank-title">
-        <Icon name="globe" size={20} strokeWidth={2} /> Ranking del mes
+        <Icon name="globe" size={20} strokeWidth={2} /> Ranking
       </h2>
       {rows === null ? (
         <p className="muted small">Cargando…</p>
       ) : top.length === 0 ? (
-        <p className="muted small">Todavía nadie sumó puntos este mes. ¡Ganá una partida online y estrená el ranking!</p>
+        <p className="muted small">Todavía nadie sumó puntos. ¡Ganá una partida online y estrená el ranking!</p>
       ) : (
         <ol className="people rank-list home-rank-list">
           {top.map((r) => (

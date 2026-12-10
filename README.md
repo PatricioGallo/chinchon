@@ -9,7 +9,7 @@ Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). S
 - Al cortar, los demás pegan cartas a las combinaciones de quien cortó.
 - Reenganche una vez por jugador, con el puntaje más alto de los que siguen.
 - Ranking (online contra personas): ganar = 10 por rival vencido, +10 con chinchón, +5 sin reengancharse;
-  terminar perdiendo = 1; abandonar = 0. Máximo 3 victorias por día contra el mismo rival. Global/amigos, mes/histórico.
+  terminar perdiendo = 1; abandonar = 0. Máximo 3 victorias por día contra el mismo rival. Global o entre amigos (histórico).
 
 ## Desarrollo
 
