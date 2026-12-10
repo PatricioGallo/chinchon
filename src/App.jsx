@@ -1,23 +1,39 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as api from '@api'
-import { legalActions, LIMITS } from './engine/game.js'
+import { legalActions } from './engine/game.js'
 import { useLocalMatch, savedLocalMatch, LOCAL_NAMES } from './useLocalMatch.js'
 import { roomTitle } from './roomText.js'
 import { displayName } from './api/shared.js'
 import Table from './components/Table.jsx'
 import Login from './components/Login.jsx'
 import Friends from './components/Friends.jsx'
-import Ranking from './components/Ranking.jsx'
+import Ranking, { HomeRanking } from './components/Ranking.jsx'
 import NewOnline from './components/NewOnline.jsx'
 import OnlineRoom from './components/OnlineRoom.jsx'
 import Avatar from './components/Avatar.jsx'
+import Icon from './components/Icon.jsx'
+import Logo from './components/Logo.jsx'
+import CpuSetup from './components/CpuSetup.jsx'
+import OnlineHome from './components/OnlineHome.jsx'
 import { useNotifications, Toast, Bell } from './components/Notifications.jsx'
 
 const PROFILE_KEY = 'chinchon.profile'
 
+/** Si Google o Supabase devolvieron un error en la dirección, lo toma y limpia la dirección. */
+function takeAuthError() {
+  const params = new URLSearchParams(window.location.search + '&' + window.location.hash.slice(1))
+  const desc = params.get('error_description') || params.get('error')
+  if (!desc) return ''
+  window.history.replaceState(null, '', window.location.pathname)
+  const msg = desc.replace(/\+/g, ' ')
+  if (/access_denied|cancel/i.test(msg)) return ''
+  return 'No se pudo entrar con Google. Probá de nuevo.'
+}
+
 export default function App() {
   const [user, setUser] = useState(undefined)
   const [profile, setProfile] = useState(null)
+  const [authError, setAuthError] = useState(takeAuthError)
 
   useEffect(() => {
     api.getSessionUser().then(setUser)
@@ -51,14 +67,24 @@ export default function App() {
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (user === undefined || (user && !profile)) return <Splash />
-  if (!user) return <Login />
+  if (!user)
+    return (
+      <>
+        {authError && (
+          <p className="form-error floating" role="alert" onClick={() => setAuthError('')}>
+            {authError} <b>✕</b>
+          </p>
+        )}
+        <Login />
+      </>
+    )
   return <Main profile={profile} setProfile={setProfile} />
 }
 
 function Splash() {
   return (
     <div className="screen splash">
-      <h1 className="title">Chinchón</h1>
+      <Logo />
     </div>
   )
 }
@@ -147,7 +173,7 @@ function Main({ profile, setProfile }) {
           onNextHand={local.nextHand}
           onRestart={() => local.restart(n, local.match.limit)}
           onQuit={() => (local.quit(), go('home'))}
-          onBack={() => go('home')}
+          onBack={() => go('cpu')}
           timer={local.timer}
         />
       </div>
@@ -162,7 +188,7 @@ function Main({ profile, setProfile }) {
           profile={profile}
           people={people}
           onView={upsertRoom}
-          onBack={() => go('home')}
+          onBack={() => go('online')}
         />
       </div>
     )
@@ -176,7 +202,7 @@ function Main({ profile, setProfile }) {
           data={friends}
           reload={reloadFriends}
           onPlayWith={(p) => go('new', { preset: p })}
-          onBack={() => go('home')}
+          onBack={() => go('online')}
         />
       </div>
     )
@@ -185,7 +211,7 @@ function Main({ profile, setProfile }) {
   if (screen.name === 'ranking') {
     return withToast(
       <div className="screen">
-        <Ranking profile={profile} onBack={() => go('home')} />
+        <Ranking profile={profile} onBack={() => go(screen.from ?? 'home')} />
       </div>
     )
   }
@@ -197,6 +223,43 @@ function Main({ profile, setProfile }) {
           friends={friends.friends}
           preset={screen.preset}
           onCreate={async (opts) => openRoom(await api.createRoom(opts))}
+          onBack={() => go('online')}
+        />
+      </div>
+    )
+  }
+
+  if (screen.name === 'cpu') {
+    return withToast(
+      <div className="screen">
+        <CpuSetup
+          saved={local.match && local.match.winner === null ? local.match : null}
+          players={localPlayers}
+          limit={localLimit}
+          onResume={() => go('local')}
+          onStart={(players, limit) => {
+            setLocalPlayers(players)
+            setLocalLimit(limit)
+            local.restart(players, limit)
+            go('local')
+          }}
+          onBack={() => go('home')}
+        />
+      </div>
+    )
+  }
+
+  if (screen.name === 'online') {
+    return withToast(
+      <div className="screen">
+        <OnlineHome
+          friends={friends}
+          rooms={Object.values(rooms)}
+          onNew={() => go('new')}
+          onFriends={() => go('friends')}
+          onOpenRoom={(id) => go('room', { roomId: id })}
+          onJoinCode={async (code) => openRoom(await api.joinRoom({ code }))}
+          onRanking={() => go('ranking', { from: 'online' })}
           onBack={() => go('home')}
         />
       </div>
@@ -218,18 +281,11 @@ function Main({ profile, setProfile }) {
         friends={friends}
         rooms={Object.values(rooms)}
         local={local}
-        localPlayers={localPlayers}
-        localLimit={localLimit}
-        setLocalLimit={setLocalLimit}
-        setLocalPlayers={setLocalPlayers}
-        onLocal={(players) => (local.restart(players, localLimit), go('local'))}
-        onResumeLocal={() => go('local')}
-        onFriends={() => go('friends')}
-        onRanking={() => go('ranking')}
-        onNew={() => go('new')}
+        onCpu={() => go('cpu')}
+        onOnline={() => go('online')}
+        onRanking={() => go('ranking', { from: 'home' })}
         onProfile={() => go('profile')}
         onOpenRoom={(id) => go('room', { roomId: id })}
-        onJoinCode={async (code) => openRoom(await api.joinRoom({ code }))}
         people={people}
         notif={notif}
         notifHandlers={notifHandlers}
@@ -238,22 +294,27 @@ function Main({ profile, setProfile }) {
   )
 }
 
-function Home({ profile, friends, rooms, local, localPlayers, setLocalPlayers, localLimit, setLocalLimit, onLocal, onResumeLocal, onFriends, onRanking, onNew, onProfile, onOpenRoom, onJoinCode, people, notif, notifHandlers }) {
-  const [code, setCode] = useState('')
-  const [codeError, setCodeError] = useState('')
+function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onProfile, onOpenRoom, people, notif, notifHandlers }) {
   const invites = rooms.filter((r) => r.status === 'waiting' && r.seats[r.mySeat]?.type === 'user' && !r.seats[r.mySeat].joined)
-  const active = rooms.filter((r) => !invites.includes(r) && ['waiting', 'playing'].includes(r.status))
-  const finished = rooms.filter((r) => r.status === 'finished').slice(0, 3)
+  const playing = rooms.filter((r) => r.status === 'playing').length
+  const myTurn = rooms.filter((r) => r.status === 'playing' && r.match?.hand?.turn === r.mySeat && !r.match?.hand?.finished).length
   const hostName = (r) => {
     const p = people[r.hostId]
     return p ? displayName(p) : 'Un amigo'
   }
   const localOn = local.match && local.match.winner === null
+  const onlineSub = myTurn
+    ? `Te toca en ${myTurn} ${myTurn === 1 ? 'partida' : 'partidas'}`
+    : playing
+      ? `${playing} ${playing === 1 ? 'partida' : 'partidas'} en curso`
+      : friends.incoming.length
+        ? `${friends.incoming.length} ${friends.incoming.length === 1 ? 'pedido' : 'pedidos'} de amistad`
+        : 'Con amigos o por código. Suman puntos'
 
   return (
     <main className="home">
       <header className="home-top">
-        <h1 className="title title-small">Chinchón</h1>
+        <Logo small />
         <span className="top-actions">
           <Bell notif={notif} {...notifHandlers} />
           <button className="me" onClick={onProfile} aria-label="Mi perfil">
@@ -261,7 +322,9 @@ function Home({ profile, friends, rooms, local, localPlayers, setLocalPlayers, l
           </button>
         </span>
       </header>
-      <p className="greeting">Hola, {profile.first_name || profile.username}. ¿Unas manos de chinchón?</p>
+      <div className="greeting-row">
+        <p className="greeting">Hola, {profile.first_name || profile.username}. ¿Unas manos?</p>
+      </div>
 
       {invites.length > 0 && (
         <section className="panel invites">
@@ -277,108 +340,59 @@ function Home({ profile, friends, rooms, local, localPlayers, setLocalPlayers, l
         </section>
       )}
 
-      <section className="block">
-        <h2>Con amigos</h2>
-        <div className="mode-grid">
-          <button className="mode mode-friends" onClick={onNew}>
-            <span className="mode-title">Nueva partida</span>
-            <span className="mode-sub">Invitá amigos o compartí el código</span>
-          </button>
-          <button className="mode mode-friends" onClick={onFriends}>
-            <span className="mode-title">
-              Amigos{friends.incoming.length > 0 && <span className="badge">{friends.incoming.length}</span>}
-            </span>
-            <span className="mode-sub">
-              {friends.friends.length ? `${friends.friends.length} agregados` : 'Buscá y agregá jugadores'}
-            </span>
-          </button>
-        </div>
-        <button className="mode mode-wide mode-ranking" onClick={onRanking}>
-          <span className="mode-title">🏆 Ranking</span>
-          <span className="mode-sub">Sumá puntos ganando online · global y entre amigos</span>
-        </button>
-        <form
-          className="code-join"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            setCodeError('')
-            try {
-              await onJoinCode(code.trim())
-            } catch (err) {
-              setCodeError(err.message)
-            }
-          }}
-        >
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Código de sala"
-            maxLength={5}
-            autoCapitalize="characters"
-            autoCorrect="off"
-          />
-          <button className="btn btn-ghost" disabled={code.trim().length < 5}>
-            Unirme
-          </button>
-        </form>
-        {codeError && <p className="form-error">{codeError}</p>}
-        {active.length > 0 && (
-          <div className="room-list">
-            {active.map((r) => (
-              <button key={r.id} className="room-row" onClick={() => onOpenRoom(r.id)}>
-                <span>
-                  {roomTitle(r.players, r.limit)}{' '}
-                  <span className="muted">
-                    {r.status === 'waiting'
-                      ? `esperando jugadores (${r.code})`
-                      : `vas con ${r.match?.scores[r.mySeat] ?? 0}${r.match?.hand?.turn === r.mySeat && !r.match?.hand?.finished ? ' · te toca' : ''}`}
-                  </span>
-                </span>
-                <span className="tag tag-gold">{r.status === 'waiting' ? 'Sala' : 'Seguir'}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {finished.length > 0 && (
-          <p className="muted small">
-            Últimas: {finished.map((r) => (r.match.winner === r.mySeat ? 'ganaste' : 'perdiste')).join(', ')}
-          </p>
-        )}
-      </section>
+      <HomeRanking profile={profile} refresh={rooms.filter((r) => r.status === 'finished').length} onOpen={onRanking} />
 
-      <section className="block">
-        <h2>Contra la compu</h2>
-        {localOn && (
-          <button className="room-row" onClick={onResumeLocal}>
-            <span>
-              Seguir partida <span className="muted">vas con {local.match.scores[0]}</span>
+      <nav className="categories">
+        <button className="category" onClick={onCpu}>
+          <span className="category-icon" aria-hidden="true">
+            <Icon name="robot" size={32} strokeWidth={1.6} />
+          </span>
+          <span className="category-text">
+            <span className="mode-title">Contra la máquina</span>
+            <span className="mode-sub">
+              {localOn ? `Partida empezada: vas con ${local.match.scores[0]}` : 'De 2 a 6 jugadores, a tu ritmo'}
             </span>
-            <span className="tag tag-gold">Seguir</span>
-          </button>
-        )}
-        <p className="field-label">¿Cuántos juegan? (vos y la compu)</p>
-        <div className="segmented segmented-6" role="tablist">
-          {[2, 3, 4, 5, 6].map((k) => (
-            <button key={k} role="tab" aria-selected={localPlayers === k} onClick={() => setLocalPlayers(k)}>
-              {k}
-            </button>
-          ))}
-        </div>
-        <p className="field-label">¿Hasta cuántos puntos?</p>
-        <div className="segmented segmented-4" role="tablist">
-          {LIMITS.map((k) => (
-            <button key={k} role="tab" aria-selected={localLimit === k} onClick={() => setLocalLimit(k)}>
-              {k}
-            </button>
-          ))}
-        </div>
-        <button className="mode mode-wide" onClick={() => onLocal(localPlayers)}>
-          <span className="mode-title">{localOn ? 'Nueva partida' : 'Jugar'}</span>
-          <span className="mode-sub">
-            {localPlayers === 2 ? 'Mano a mano contra la compu' : `Vos contra ${LOCAL_NAMES.slice(1, localPlayers).join(', ').replace(/, ([^,]*)$/, ' y $1')}`}
+          </span>
+          <span className="category-arrow" aria-hidden="true">
+            ›
           </span>
         </button>
-      </section>
+        <button className="category category-online" onClick={onOnline}>
+          <span className="category-icon" aria-hidden="true">
+            <Icon name="globe" size={32} strokeWidth={1.6} />
+          </span>
+          <span className="category-text">
+            <span className="mode-title">
+              Online
+              {friends.incoming.length > 0 && <span className="badge">{friends.incoming.length}</span>}
+            </span>
+            <span className="mode-sub">{onlineSub}</span>
+          </span>
+          <span className="category-arrow" aria-hidden="true">
+            ›
+          </span>
+        </button>
+        <button className="category category-soon" disabled>
+          <span className="category-icon" aria-hidden="true">
+            <Icon name="chest" size={32} strokeWidth={1.6} />
+          </span>
+          <span className="category-text">
+            <span className="mode-title">Colección</span>
+            <span className="mode-sub">Barajas, mesas y más</span>
+          </span>
+          <span className="tag">Pronto</span>
+        </button>
+        <button className="category category-soon" disabled>
+          <span className="category-icon" aria-hidden="true">
+            <Icon name="shop" size={32} strokeWidth={1.6} />
+          </span>
+          <span className="category-text">
+            <span className="mode-title">Tienda</span>
+            <span className="mode-sub">Mesas y barajas nuevas</span>
+          </span>
+          <span className="tag">Pronto</span>
+        </button>
+      </nav>
     </main>
   )
 }
@@ -408,13 +422,13 @@ function Profile({ profile, onChange, onBack }) {
       </button>
       <label className="photo-btn">
         <Avatar profile={profile} size={112} />
-        <span className="photo-badge">{busy ? '…' : '📷'}</span>
+        <span className="photo-badge">{busy ? '…' : <Icon name="camera" size={22} strokeWidth={2} />}</span>
         <input type="file" accept="image/*" hidden onChange={onPhoto} />
       </label>
       <h2 className="page-title center">{displayName(profile)}</h2>
       <p className="muted center">@{profile.username}</p>
       {msg && <p className="muted center">{msg}</p>}
-      <p className="muted small center">Es la misma cuenta que el Sudoku y el Truco: la foto y el nombre se ven en todos los juegos.</p>
+      <p className="muted small center">Es la misma cuenta que el Trucazo y el Sudoku: la foto y el nombre se ven en todos los juegos.</p>
       <button className="btn btn-ghost" onClick={() => api.signOut()}>
         Cerrar sesión
       </button>
@@ -427,7 +441,8 @@ function Profile({ profile, onChange, onBack }) {
         <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noreferrer">
           CC BY-SA 3.0
         </a>
-        . Adaptados a imágenes livianas. El comodín es un dibujo propio.
+        . Adaptados a imágenes livianas. El comodín es un dibujo propio, con la misma licencia.{' '}
+        <a href="./terminos.html">Términos</a> · <a href="./privacidad.html">Privacidad</a>
       </p>
     </main>
   )

@@ -14,6 +14,7 @@ function explain(error) {
   const msg = error?.message || ''
   if (/invalid login credentials/i.test(msg)) return 'Usuario o contraseña incorrectos.'
   if (/already registered|already exists/i.test(msg)) return 'Ese usuario ya existe. Elegí otro.'
+  if (/database error saving new user/i.test(msg)) return 'No se pudo crear la cuenta. Puede que ese mail ya esté en uso.'
   if (/password should be at least/i.test(msg)) return 'La contraseña tiene que tener al menos 6 caracteres.'
   if (/fetch|network|load failed/i.test(msg)) return 'Sin conexión. Revisá internet y probá de nuevo.'
   return msg || 'Algo salió mal. Probá de nuevo.'
@@ -52,6 +53,15 @@ export async function signUp({ username: raw, password, firstName = '', lastName
   return data.user
 }
 export const signOut = () => sb.auth.signOut()
+
+// ---------- Google ----------
+// Vuelve a la misma página de la app (sirve igual publicada que en pruebas locales)
+const backHere = () => window.location.origin + window.location.pathname
+
+/** Entrar (o crear la cuenta) con Google: lleva a la pantalla de Google y vuelve logueado. */
+export async function signInWithGoogle() {
+  check(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: backHere() } }))
+}
 
 export async function getProfile(id) {
   return check(await sb.from('profiles').select('*').eq('id', id).single())

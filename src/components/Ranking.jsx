@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as api from '@api'
 import { displayName } from '../api/shared.js'
 import Avatar from './Avatar.jsx'
+import Icon, { Medal } from './Icon.jsx'
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
@@ -33,7 +34,7 @@ export default function Ranking({ profile, onBack }) {
 
   const Row = ({ r }) => (
     <li className={`rank-row ${r.user_id === profile.id ? 'is-me' : ''} ${r.pos <= 3 ? `is-top${r.pos}` : ''}`}>
-      <span className="rank-pos">{r.pos}</span>
+      <span className="rank-pos">{r.pos <= 3 ? <Medal place={Number(r.pos)} /> : r.pos}</span>
       <Avatar profile={r} size={38} />
       <span className="person-text">
         <b>{r.user_id === profile.id ? 'Vos' : displayName(r)}</b>
@@ -130,5 +131,74 @@ export default function Ranking({ profile, onBack }) {
         </section>
       )}
     </main>
+  )
+}
+
+/** Ranking en el inicio: mi puesto del mes y los cinco primeros. */
+export function HomeRanking({ profile, refresh, onOpen }) {
+  const [rows, setRows] = useState(null)
+  useEffect(() => {
+    let alive = true
+    api
+      .chinchonRanking('global', 'month')
+      .then((r) => alive && setRows(r))
+      .catch(() => alive && setRows((r) => r ?? []))
+    return () => {
+      alive = false
+    }
+  }, [profile.id, refresh])
+
+  const top = rows?.filter((r) => r.pos <= 5) ?? []
+  const me = rows?.find((r) => r.user_id === profile.id)
+  const Row = ({ r }) => (
+    <li className={`rank-row ${r.user_id === profile.id ? 'is-me' : ''}`}>
+      <span className="rank-pos">{r.pos <= 3 ? <Medal place={Number(r.pos)} /> : r.pos}</span>
+      <Avatar profile={r} size={32} />
+      <span className="person-text">
+        <b>{r.user_id === profile.id ? 'Vos' : displayName(r)}</b>
+      </span>
+      <span className="rank-points">
+        {r.points}
+        <small>pts</small>
+      </span>
+    </li>
+  )
+  return (
+    <section className="home-ranking">
+      <button className="home-ranking-me" onClick={onOpen}>
+        <span className="home-ranking-icon" aria-hidden="true">
+          <Icon name="trophy" size={28} strokeWidth={1.7} />
+        </span>
+        <span className="person-text">
+          <span className="muted small">Tus puntos de {MONTHS[new Date().getMonth()]}</span>
+          <b className="level-name">{me ? `${me.points} puntos` : 'Sin puntos todavía'}</b>
+          <span className="level-points">
+            {me ? `${me.wins} ${Number(me.wins) === 1 ? 'ganada' : 'ganadas'} de ${me.played}` : 'Ganá online para sumar'}
+          </span>
+        </span>
+        <span className="world-rank">
+          <span className="muted small">Puesto</span>
+          <b>{me ? `#${me.pos}` : '—'}</b>
+        </span>
+      </button>
+      <h2 className="home-rank-title">
+        <Icon name="globe" size={20} strokeWidth={2} /> Ranking del mes
+      </h2>
+      {rows === null ? (
+        <p className="muted small">Cargando…</p>
+      ) : top.length === 0 ? (
+        <p className="muted small">Todavía nadie sumó puntos este mes. ¡Ganá una partida online y estrená el ranking!</p>
+      ) : (
+        <ol className="people rank-list home-rank-list">
+          {top.map((r) => (
+            <Row key={r.user_id} r={r} />
+          ))}
+          {me && me.pos > 5 && <Row r={me} />}
+        </ol>
+      )}
+      <button className="btn btn-ghost btn-small" onClick={onOpen}>
+        Ver ranking completo
+      </button>
+    </section>
   )
 }

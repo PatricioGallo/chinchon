@@ -11,10 +11,10 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // se registra en main.jsx para buscar actualizaciones al volver a la app
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'naipes/*.webp'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'naipes/*.webp', 'privacidad.html', 'terminos.html'],
       manifest: {
-        name: 'Chinchón',
-        short_name: 'Chinchón',
+        name: 'Chinchonazo',
+        short_name: 'Chinchonazo',
         lang: 'es',
         start_url: './',
         scope: './',
@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp}'],
         navigateFallback: 'index.html',
+        // Las páginas legales se abren tal cual (no caen en la app)
+        navigateFallbackDenylist: [/privacidad\.html$/, /terminos\.html$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',

@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import * as api from '@api'
 import Card from './Card.jsx'
+import Logo from './Logo.jsx'
+import GoogleButton from './GoogleButton.jsx'
 
+/** Entrada: con Google o con usuario y contraseña. */
 export default function Login() {
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ username: '', password: '', firstName: '', lastName: '' })
@@ -31,10 +34,14 @@ export default function Login() {
           <Card id="J1" size="lg" className="fan fan-2" />
           <Card id="7c" size="lg" className="fan fan-3" />
         </div>
-        <h1 className="title">Chinchón</h1>
+        <Logo />
       </div>
 
       <form className="login-form" onSubmit={submit}>
+        <GoogleButton onClick={api.signInWithGoogle} onError={setError} />
+        <p className="login-or">
+          <span>o con tu usuario</span>
+        </p>
         <div className="segmented" role="tablist">
           <button type="button" role="tab" aria-selected={!signup} onClick={() => (setMode('login'), setError(''))}>
             Entrar
@@ -87,6 +94,16 @@ export default function Login() {
           {loading ? (signup ? 'Creando cuenta…' : 'Entrando…') : signup ? 'Crear cuenta' : 'Entrar'}
         </button>
       </form>
+
+      <footer className="login-legal">
+        <p>
+          <b>No es un sitio de apuestas.</b> Se juega por diversión o para competir en el ranking. No hay pagos ni dinero
+          real.
+        </p>
+        <p>
+          <a href="./terminos.html">Términos y juego responsable</a> · <a href="./privacidad.html">Privacidad</a>
+        </p>
+      </footer>
     </div>
   )
 }

@@ -65,6 +65,9 @@ export async function signUp({ username: raw, password, firstName = '', lastName
   emitAuth({ id })
   return { id }
 }
+export async function signInWithGoogle() {
+  throw new Error('En el modo de prueba no se puede entrar con Google.')
+}
 export async function signOut() {
   sessionStorage.removeItem(SESSION)
   emitAuth(null)

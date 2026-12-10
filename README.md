@@ -1,7 +1,7 @@
-# Chinchón
+# Chinchonazo
 
-Chinchón argentino para el celular: contra la compu (sin conexión) u online con amigos.
-Comparte cuentas y amigos con el Sudoku y el Truco (misma base de Supabase).
+Chinchón argentino para el celular, en la misma línea que el Trucazo: contra la máquina (sin conexión) u online con amigos.
+Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). Se entra con usuario y contraseña o con Google.
 
 - Mazo de 50 cartas (48 + 2 comodines), de 2 a 6 jugadores, a 100 puntos.
 - No se puede cortar hasta que todos jugaron al menos un turno en la mano.
@@ -22,4 +22,7 @@ npm test
 La función del servidor está en `supabase/functions/chinchon` (usa `src/server` y `src/engine`).
 Las tablas, en `supabase/schema.sql`.
 
-Naipes: dibujos de Basquetteur (CC BY-SA 3.0), ver `public/naipes/LICENCIA.txt`.
+Naipes: los mismos del Trucazo, dibujos de Basquetteur (CC BY-SA 3.0); el comodín es propio. Ver `public/naipes/LICENCIA.txt`.
+Términos y privacidad: `public/terminos.html` y `public/privacidad.html`.
+
+Para entrar con Google, la dirección donde se publique la app tiene que estar en Supabase → Authentication → URL Configuration → Redirect URLs.

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2A1B14" />
+    <link rel="icon" href="./favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap"
+      rel="stylesheet"
+    />
+    <title>Privacidad · Chinchonazo</title>
+    <style>
+      :root {
+        --wood: #2a1b14;
+        --brass: #c9a24b;
+        --brass-2: #e3c478;
+        --cream: #fff6e5;
+        --text: #f7ecd9;
+        --text-dim: #c9b89c;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--wood) linear-gradient(180deg, #3a271d, #1d130e);
+        background-attachment: fixed;
+        color: var(--text);
+        font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+        font-size: 1.02rem;
+        line-height: 1.6;
+      }
+      main { max-width: 680px; margin: 0 auto; padding: 28px 16px 48px; }
+      h1, h2 { font-family: 'Alfa Slab One', serif; font-weight: 400; line-height: 1.2; }
+      h1 { margin: 8px 0 4px; font-size: 2.2rem; color: var(--cream); text-shadow: 3px 3px 0 #c23a2e; }
+      h2 { margin: 28px 0 6px; font-size: 1.2rem; color: var(--brass-2); }
+      p, li { color: var(--text); }
+      .muted { color: var(--text-dim); font-size: 0.92rem; }
+      a { color: var(--brass-2); }
+      section { padding: 4px 18px 14px; margin-top: 14px; border-radius: 18px; background: rgb(0 0 0 / 0.25); box-shadow: inset 0 0 0 1px rgb(201 162 75 / 0.25); }
+      ul { padding-left: 20px; }
+      .back { display: inline-block; margin-bottom: 6px; font-weight: 700; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">‹ Volver al Chinchonazo</a>
+      <h1>Privacidad</h1>
+      <p class="muted">Última actualización: 10 de diciembre de 2026</p>
+      <p>
+        Chinchonazo es un juego de chinchón argentino, del mismo autor que el Trucazo. Esta página explica qué datos
+        guardamos, para qué y qué podés hacer con ellos.
+      </p>
+
+      <section>
+        <h2>Qué datos guardamos</h2>
+        <ul>
+          <li><b>Tu cuenta:</b> usuario, nombre y apellido.</li>
+          <li>
+            <b>Si entrás con Google:</b> tu nombre, tu mail y tu foto de perfil de Google. No accedemos a tus contactos,
+            correos, archivos ni a ninguna otra cosa de tu cuenta de Google.
+          </li>
+          <li><b>Tu perfil:</b> la foto que subas.</li>
+          <li>
+            <b>El juego:</b> partidas online, resultados, puntos y posición en el ranking. Las partidas contra la máquina se
+            guardan solo en tu dispositivo.
+          </li>
+          <li><b>Amigos:</b> las solicitudes y amistades que aceptes.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Para qué los usamos</h2>
+        <ul>
+          <li>Para que puedas entrar, jugar online y tener tu perfil y tu lugar en el ranking.</li>
+          <li>Para mostrar tu nombre, foto y puntos a los otros jugadores en las mesas y en el ranking.</li>
+          <li>Para avisarte dentro de la app de invitaciones a partidas y solicitudes de amistad.</li>
+        </ul>
+        <p>No mostramos publicidad, no vendemos tus datos y no los compartimos con nadie para fines comerciales.</p>
+      </section>
+
+      <section>
+        <h2>Quién puede ver qué</h2>
+        <ul>
+          <li>Tu usuario, nombre, foto y posición en el ranking los ven los demás jugadores.</li>
+          <li>Tu mail nunca se muestra a otros jugadores.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Dónde se guardan</h2>
+        <p>
+          Los datos se guardan en <a href="https://supabase.com" target="_blank" rel="noreferrer">Supabase</a>, el servicio
+          que usamos como base de datos y para las cuentas. La misma cuenta sirve también en los otros juegos del mismo
+          autor (el Trucazo y el Sudoku): tu nombre y tu foto son los mismos en todos.
+        </p>
+      </section>
+
+      <section>
+        <h2>Tus derechos</h2>
+        <p>
+          Podés cambiar tu foto desde tu perfil en la app. Si querés ver todos tus datos o borrar tu cuenta, escribinos
+          desde el <a href="https://eltrucazo.com/?contacto">formulario de contacto</a> (es el mismo para todos nuestros
+          juegos) y lo hacemos.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
