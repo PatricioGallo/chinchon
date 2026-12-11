@@ -131,6 +131,8 @@ const shuffle = <T,>(a: T[]) => {
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
 const MIN_TABLES = 8
 const MAX_TABLES = 12
+/** Hasta cuántos jugadores completa la casa las mesas públicas de las personas. */
+const HOUSE_FILL = 4
 
 async function botsTick() {
   const now = Date.now()
@@ -206,19 +208,41 @@ async function botsTick() {
     live.push(r)
   }
 
-  // 3. Alguien espera solo en su mesa pública: se sienta alguien de la casa (entre 30 y 60 s)
+  // 3. Mesas públicas con personas: la casa completa hasta 4 jugadores (o los lugares que tenga).
+  //    Algunos se sientan al principio, mientras se espera; otros se suman con la partida empezada
+  //    (entran en la mano siguiente, como cualquiera que se sienta tarde).
   for (const r of live) {
     const st = r.state
-    if (st.status !== 'waiting' || isHouseId(st.hostId)) continue
-    const taken = st.seats.filter((x: any) => x.type === 'user' && x.joined).length
-    if (taken !== 1 || !st.seats.some((x: any) => x.type === 'open')) continue
-    if (idleMs(r) < 30_000 + (hashNum(r.id + st.version) % 30_000)) continue
+    // (también las de la casa donde ya se sentó una persona)
+    if (st.fake) continue
+    if (!people(st).length || !st.seats.some((x: any) => x.type === 'open')) continue
+    const seated = st.seats.filter((x: any) => x.type === 'user' && x.joined).length
+    const cap = Math.min(HOUSE_FILL, st.players ?? st.seats.length)
+    if (seated >= cap) continue
+    const h = hashNum(r.id)
+    // Si espera, hasta cuántos llega la casa antes de empezar: 2 o 3, dejando lugar para que entren otros jugando
+    const waitTarget = cap <= 2 ? cap : Math.max(2, Math.min(cap - 1, 2 + (h % 2)))
+    const lastJoin = st.houseAt ?? st.createdAt ?? Date.parse(r.created_at)
+    if (st.status === 'waiting') {
+      if (seated >= waitTarget) continue
+      // El primero, entre 20 y 45 s; los siguientes, cada 25 a 60 s
+      const wait = st.houseAt ? 25_000 + (hashNum(r.id + st.version) % 35_000) : 20_000 + (h % 25_000)
+      if (now - Math.max(lastJoin, st.turnAt ?? 0) < wait) continue
+    } else if (st.status === 'playing') {
+      const m = st.match
+      if (!m || m.winner !== null) continue
+      // Con la partida empezada, alguien se suma cada 1 a 3 minutos
+      const startedAt = st.startedAt ?? lastJoin
+      const wait = 60_000 + (hashNum(r.id + 'jugando' + seated) % 120_000)
+      if (now - Math.max(lastJoin, startedAt) < wait) continue
+    } else continue
     const human = people(st)[0]
-    if (!human) continue
     const bot = take(levelOfId(human.userId))
     if (!bot) break
     try {
-      await trySave(joinRoom(st, bot, now, { bot: true }), st, `se sienta en ${r.id}`)
+      const next = joinRoom(st, bot, now, { bot: true })
+      next.houseAt = now
+      await trySave(next, st, `se sienta en ${r.id} (${st.status === 'playing' ? 'jugando' : 'esperando'})`)
     } catch (e) {
       console.error('casa sentar', e)
     }

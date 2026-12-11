@@ -21,8 +21,12 @@ Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). S
   Antes de sentarse se ve quién está y cuántos puntos lleva cada uno. Quien se sienta con la partida empezada
   entra en la mano siguiente con el puntaje del que más tiene. Quien se levanta (o no juega 3 veces seguidas) deja
   el lugar libre y cuenta como abandono.
-- 50 jugadores de la casa (`supabase/bots_seed.sql`): los juega el servidor. Un trabajo programado (`bots_tick`,
-  cada 30 s) mantiene entre 8 y 12 mesas en la lista, se sienta con quien espera solo y cierra partidas trabadas.
+- Jugadores de la casa: los mismos 50 del Trucazo (`truco_bots` → `chinchon_bots`, ver `supabase/bots_from_truco.sql`),
+  con un historial de chinchón propio. Los juega el servidor. Un trabajo programado (`chinchon-casa`, cada 30 s)
+  mantiene entre 8 y 12 mesas en la lista y cierra partidas trabadas.
+- Mesas públicas de personas con menos de 4 jugadores: la casa las completa hasta 4. Mientras se espera se sientan
+  algunos (hasta 2 o 3, el primero a los 20-45 s); con la partida empezada se suma otro cada 1 a 3 minutos
+  (entra en la mano siguiente con el puntaje del que más tiene).
 
 ## Desarrollo
 

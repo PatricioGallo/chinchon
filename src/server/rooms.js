@@ -74,6 +74,7 @@ const isAuto = (s) => s.type === 'cpu' || (s.type === 'user' && s.bot)
 function startMatch(room) {
   const empty = room.seats.map((s, i) => (s.type === 'open' ? i : -1)).filter((i) => i >= 0)
   room.status = 'playing'
+  room.startedAt = room.turnAt ?? Date.now()
   room.match = deal(createMatch({ players: room.players, limit: room.limit ?? 100, empty }))
   runCpu(room)
   return room
