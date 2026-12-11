@@ -7,9 +7,10 @@ import { CPU_NAMES, roomTitle } from '../roomText.js'
 import Table from './Table.jsx'
 import Avatar from './Avatar.jsx'
 import { LevelBadge } from './Level.jsx'
+import { openProps } from './Ranking.jsx'
 
 /** Sala online: espera de jugadores y mesa. `room` es mi vista (llega en tiempo real). */
-export default function OnlineRoom({ room, profile, people, onBack, onView }) {
+export default function OnlineRoom({ room, profile, people, onBack, onView, onOpenPlayer }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [bubbles, setBubbles] = useState({})
@@ -116,7 +117,11 @@ export default function OnlineRoom({ room, profile, people, onBack, onView }) {
         )}
         <ul className="lobby-seats">
           {room.seats.map((s, i) => (
-            <li key={i} className="lobby-seat">
+            <li
+              key={i}
+              className={`lobby-seat ${s.type === 'user' && i !== room.mySeat ? 'tap-row' : ''}`}
+              {...(s.type === 'user' && i !== room.mySeat ? openProps(onOpenPlayer, s.userId) : {})}
+            >
               <Avatar profile={s.type === 'user' ? people[s.userId] : { username: s.type === 'cpu' ? CPU_NAMES[i] : '?' }} size={38} />
               <span className="person-text">
                 <b>{i === room.mySeat ? 'Vos' : s.type === 'cpu' ? CPU_NAMES[i] : s.type === 'open' ? 'Lugar libre' : displayName(people[s.userId])}</b>

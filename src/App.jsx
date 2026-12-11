@@ -17,6 +17,10 @@ import CpuSetup from './components/CpuSetup.jsx'
 import OnlineHome from './components/OnlineHome.jsx'
 import { useOpenTables, TablePreview } from './components/OpenTables.jsx'
 import { useNotifications, Toast, Bell } from './components/Notifications.jsx'
+import PlayerProfile, { PlayerHeader, ProfileExtras, StatsGrid, usePlayerCard } from './components/PlayerProfile.jsx'
+import Settings from './components/Settings.jsx'
+import ShareSheet from './components/ShareSheet.jsx'
+import { LevelPanel, LevelsSheet } from './components/Level.jsx'
 
 const PROFILE_KEY = 'chinchon.profile'
 
@@ -93,6 +97,8 @@ function Splash() {
 function Main({ profile, setProfile }) {
   const [screen, setScreen] = useState({ name: 'home' })
   const go = (name, extra = {}) => setScreen({ name, ...extra })
+  // Perfil de otro jugador: al volver, se vuelve a la pantalla de antes
+  const openPlayer = (userId) => setScreen((s) => ({ name: 'player', userId, back: s }))
 
   // Partida contra la compu (se guarda en el celular)
   const [initialLocal] = useState(() => savedLocalMatch()?.match ?? null)
@@ -200,6 +206,7 @@ function Main({ profile, setProfile }) {
           profile={profile}
           people={people}
           onView={upsertRoom}
+          onOpenPlayer={openPlayer}
           onBack={() => go('online')}
         />
       </div>
@@ -213,6 +220,7 @@ function Main({ profile, setProfile }) {
           lobby={lobby}
           roomId={screen.roomId}
           onJoin={async (roomId) => openRoom(await api.joinRoom({ roomId }))}
+          onOpenPlayer={openPlayer}
           onBack={() => go('online')}
         />
       </div>
@@ -227,7 +235,24 @@ function Main({ profile, setProfile }) {
           data={friends}
           reload={reloadFriends}
           onPlayWith={(p) => go('new', { preset: p })}
+          onOpenPlayer={openPlayer}
           onBack={() => go('online')}
+        />
+      </div>
+    )
+  }
+
+  if (screen.name === 'player') {
+    return withToast(
+      <div className="screen">
+        <PlayerProfile
+          key={screen.userId}
+          userId={screen.userId}
+          me={profile}
+          friends={friends}
+          reloadFriends={reloadFriends}
+          onPlayWith={(p) => go('new', { preset: p })}
+          onBack={() => setScreen(screen.back ?? { name: 'home' })}
         />
       </div>
     )
@@ -236,7 +261,15 @@ function Main({ profile, setProfile }) {
   if (screen.name === 'ranking') {
     return withToast(
       <div className="screen">
-        <Ranking profile={profile} onBack={() => go(screen.from ?? 'home')} />
+        <Ranking profile={profile} onOpenPlayer={openPlayer} onBack={() => go(screen.from ?? 'home')} />
+      </div>
+    )
+  }
+
+  if (screen.name === 'settings') {
+    return withToast(
+      <div className="screen">
+        <Settings profile={profile} onProfile={setProfile} onBack={() => go(screen.from ?? 'home')} />
       </div>
     )
   }
@@ -298,7 +331,13 @@ function Main({ profile, setProfile }) {
   if (screen.name === 'profile') {
     return withToast(
       <div className="screen">
-        <Profile profile={profile} onChange={setProfile} onBack={() => go('home')} />
+        <Profile
+          profile={profile}
+          onChange={setProfile}
+          onBack={() => go('home')}
+          onRanking={() => go('ranking', { from: 'profile' })}
+          onSettings={() => go('settings', { from: 'profile' })}
+        />
       </div>
     )
   }
@@ -314,6 +353,8 @@ function Main({ profile, setProfile }) {
         onOnline={() => go('online')}
         onRanking={() => go('ranking', { from: 'home' })}
         onProfile={() => go('profile')}
+        onSettings={() => go('settings', { from: 'home' })}
+        onOpenPlayer={openPlayer}
         onOpenRoom={(id) => go('room', { roomId: id })}
         people={people}
         notif={notif}
@@ -323,7 +364,7 @@ function Main({ profile, setProfile }) {
   )
 }
 
-function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onProfile, onOpenRoom, people, notif, notifHandlers }) {
+function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onProfile, onSettings, onOpenPlayer, onOpenRoom, people, notif, notifHandlers }) {
   const invites = rooms.filter((r) => r.status === 'waiting' && r.seats[r.mySeat]?.type === 'user' && !r.seats[r.mySeat].joined)
   const playing = rooms.filter((r) => r.status === 'playing').length
   const myTurn = rooms.filter((r) => r.status === 'playing' && r.match?.hand?.turn === r.mySeat && !r.match?.hand?.finished).length
@@ -346,6 +387,9 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
         <Logo small />
         <span className="top-actions">
           <Bell notif={notif} {...notifHandlers} />
+          <button className="bell" onClick={onSettings} aria-label="Configuración">
+            <Icon name="gear" size={22} strokeWidth={1.8} />
+          </button>
           <button className="me" onClick={onProfile} aria-label="Mi perfil">
             <Avatar profile={profile} size={40} />
           </button>
@@ -369,7 +413,7 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
         </section>
       )}
 
-      <HomeRanking profile={profile} refresh={rooms.filter((r) => r.status === 'finished').length} onOpen={onRanking} />
+      <HomeRanking profile={profile} refresh={rooms.filter((r) => r.status === 'finished').length} onOpen={onRanking} onOpenPlayer={onOpenPlayer} />
 
       <nav className="categories">
         <button className="category" onClick={onCpu}>
@@ -426,9 +470,13 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
   )
 }
 
-function Profile({ profile, onChange, onBack }) {
+/** Tu perfil, como en el Trucazo: foto, nombre, amigos, bio y redes, nivel, estadísticas, invitar amigos y configuración. */
+function Profile({ profile, onChange, onBack, onRanking, onSettings }) {
+  const card = usePlayerCard(profile.id)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [sharing, setSharing] = useState(false)
+  const [levelsOpen, setLevelsOpen] = useState(false)
   const onPhoto = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -449,18 +497,33 @@ function Profile({ profile, onChange, onBack }) {
       <button className="back" onClick={onBack}>
         ‹ Volver
       </button>
-      <label className="photo-btn">
+      <label className="photo-btn" aria-label="Cambiar foto de perfil">
         <Avatar profile={profile} size={112} />
         <span className="photo-badge">{busy ? '…' : <Icon name="camera" size={22} strokeWidth={2} />}</span>
         <input type="file" accept="image/*" hidden onChange={onPhoto} />
       </label>
-      <h2 className="page-title center">{displayName(profile)}</h2>
-      <p className="muted center">@{profile.username}</p>
+      <PlayerHeader profile={profile} hideAvatar />
+      <ProfileExtras profile={profile} />
       {msg && <p className="muted center">{msg}</p>}
-      <p className="muted small center">Es la misma cuenta que el Trucazo y el Sudoku: la foto y el nombre se ven en todos los juegos.</p>
-      <button className="btn btn-ghost" onClick={() => api.signOut()}>
-        Cerrar sesión
+      <LevelPanel card={card} onOpenLevels={() => setLevelsOpen(true)} />
+      <StatsGrid card={card} />
+      <button className="btn btn-ghost btn-small" onClick={onRanking}>
+        Ver ranking
       </button>
+      <button className="profile-invite" onClick={() => setSharing(true)}>
+        <Icon name="users" size={26} strokeWidth={1.8} />
+        <span>
+          <b>Invitá amigos</b>
+          <span className="small">Compartí el Chinchonazo y armen una mesa</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <button className="btn btn-ghost" onClick={onSettings}>
+        <Icon name="gear" size={20} /> Configuración
+      </button>
+      <p className="muted small center">Es la misma cuenta que el Trucazo y el Sudokazo: la foto y el nombre se ven en todos los juegos.</p>
+      {sharing && <ShareSheet points={card?.points ?? 0} onClose={() => setSharing(false)} />}
+      {levelsOpen && <LevelsSheet points={card?.points ?? 0} onClose={() => setLevelsOpen(false)} />}
       <p className="credits">
         Naipes: dibujos de{' '}
         <a href="https://commons.wikimedia.org/wiki/User:Basquetteur" target="_blank" rel="noreferrer">
@@ -476,4 +539,3 @@ function Profile({ profile, onChange, onBack }) {
     </main>
   )
 }
-

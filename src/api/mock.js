@@ -327,3 +327,75 @@ export async function pointsByIds(ids) {
   const rows = await chinchonRanking('global', 'all')
   return Object.fromEntries(rows.filter((r) => ids.includes(r.user_id)).map((r) => [r.user_id, { points: r.points, wins: r.wins, played: r.played }]))
 }
+
+// ---------- Perfil y configuración (simulado) ----------
+const updateProfileRow = async (id, patch) => {
+  await net()
+  const d = db()
+  Object.assign(d.profiles[id], patch)
+  save(d)
+  return d.profiles[id]
+}
+export async function authInfo() {
+  return { password: true, google: false, googleEmail: null }
+}
+export async function linkGoogle() {
+  throw new Error('En el modo de prueba no se puede vincular Google.')
+}
+export async function getMyEmail(userId) {
+  const u = db().users[userId]
+  return { email: u?.email ?? '', verified: Boolean(u?.emailVerified) }
+}
+export async function sendEmailCode(email) {
+  await net()
+  email = (email || '').trim().toLowerCase()
+  if (!email) throw new Error('Escribí tu mail.')
+  return email // en el modo de prueba, el código es 123456
+}
+export async function confirmEmail(email, code) {
+  await net()
+  if (code !== '123456') throw new Error('El código no es correcto (en el modo de prueba es 123456).')
+  const d = db()
+  Object.assign(d.users[session()], { email, emailVerified: true })
+  save(d)
+  return { email, verified: true }
+}
+export async function changePassword(_username, current, next) {
+  await net()
+  const d = db()
+  const u = d.users[session()]
+  if (u.password !== current) throw new Error('La contraseña actual no es correcta.')
+  if (next.length < 6) throw new Error('La contraseña nueva tiene que tener al menos 6 caracteres.')
+  u.password = next
+  save(d)
+}
+export const updateMyProfile = (userId, { first_name, last_name }) =>
+  updateProfileRow(userId, { first_name: first_name?.trim() || null, last_name: last_name?.trim() || null })
+export const updateMyBio = (userId, { bio, links }) => updateProfileRow(userId, { chinchon_bio: bio || null, chinchon_links: links })
+export const setPrivate = (userId, on) => updateProfileRow(userId, { chinchon_private: on })
+export async function friendCount(userId) {
+  return db().friendships.filter((f) => f.status === 'accepted' && [f.requester, f.addressee].includes(userId)).length
+}
+export async function playerCard(userId) {
+  const rows = await chinchonRanking('global', 'all')
+  const r = rows.find((x) => x.user_id === userId)
+  const d = db()
+  const priv = Boolean(d.profiles[userId]?.chinchon_private)
+  const myId = session()
+  const friends = d.friendships.some(
+    (f) => f.status === 'accepted' && [f.requester, f.addressee].includes(myId) && [f.requester, f.addressee].includes(userId)
+  )
+  const ok = userId === myId || !priv || friends
+  return {
+    points: r?.points ?? 0,
+    wins: ok ? (r?.wins ?? 0) : null,
+    played: ok ? (r?.played ?? 0) : null,
+    streak: ok ? 0 : null,
+    pos: r?.played ? r.pos : null,
+    private: priv,
+  }
+}
+export async function sendReport(message) {
+  await net()
+  if (message.trim().length < 3) throw new Error('Contanos un poco más.')
+}

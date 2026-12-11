@@ -1,7 +1,7 @@
 // Backend real: Supabase. Mismo proyecto y mismas cuentas que el Sudoku.
 import { createClient, FunctionRegion } from '@supabase/supabase-js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js'
-import { normalizeUsername, validateSignUp, resizeImage } from './shared.js'
+import { normalizeUsername, normalizeEmail, validateEmail, validateSignUp, resizeImage } from './shared.js'
 
 export const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null
@@ -61,6 +61,100 @@ const backHere = () => window.location.origin + window.location.pathname
 /** Entrar (o crear la cuenta) con Google: lleva a la pantalla de Google y vuelve logueado. */
 export async function signInWithGoogle() {
   check(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: backHere() } }))
+}
+
+/** Suma Google a la cuenta actual, para después poder entrar con cualquiera de los dos. */
+export async function linkGoogle() {
+  check(await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: backHere() } }))
+}
+
+/** Cómo entra esta cuenta: con contraseña, con Google o con los dos. */
+export async function authInfo() {
+  const { data } = await sb.auth.getUser()
+  const ids = data.user?.identities ?? []
+  const google = ids.find((i) => i.provider === 'google')
+  return {
+    password: ids.some((i) => i.provider === 'email'),
+    google: Boolean(google),
+    googleEmail: google?.identity_data?.email ?? null,
+  }
+}
+
+// ---------- Cuenta (Edge Function "cuenta", la misma del Trucazo y el Sudokazo) ----------
+async function account(op, payload = {}) {
+  const { data, error } = await sb.functions.invoke('cuenta', { body: { op, ...payload }, region: FunctionRegion.UsWest2 })
+  if (error) {
+    let msg = error.message
+    try {
+      msg = (await error.context.json()).error ?? msg
+    } catch {
+      /* respuesta sin JSON */
+    }
+    throw new Error(explain({ message: msg }))
+  }
+  return data
+}
+
+/** Mi mail (solo lo ve el dueño) y si está confirmado. email '' si no cargó ninguno. */
+export async function getMyEmail(userId) {
+  const row = check(await sb.from('account_emails').select('email, verified').eq('user_id', userId).maybeSingle())
+  return { email: row?.email ?? '', verified: Boolean(row?.verified) }
+}
+/** Manda un código para cargar o cambiar el mail de mi cuenta. */
+export async function sendEmailCode(rawEmail) {
+  const email = normalizeEmail(rawEmail)
+  if (!email) throw new Error('Escribí tu mail.')
+  const invalid = validateEmail(email)
+  if (invalid) throw new Error(invalid)
+  await account('email_code', { email })
+  return email
+}
+/** Con el código, el mail queda guardado y confirmado. */
+export async function confirmEmail(email, code) {
+  await account('email_verify', { email: normalizeEmail(email), code })
+  return { email: normalizeEmail(email), verified: true }
+}
+/** Cambia la contraseña: el servidor comprueba la actual, la cambia y avisa por mail (si tiene uno confirmado). */
+export async function changePassword(_username, current, next) {
+  if (next.length < 6) throw new Error('La contraseña nueva tiene que tener al menos 6 caracteres.')
+  await account('password_change', { current, next })
+}
+/** Edita mi nombre y apellido (son los mismos en todos los juegos). */
+export async function updateMyProfile(userId, { first_name, last_name }) {
+  const clean = (x) => (x ?? '').trim() || null
+  if ((first_name ?? '').length > 40 || (last_name ?? '').length > 40) throw new Error('Nombre y apellido: hasta 40 caracteres cada uno.')
+  return check(
+    await sb.from('profiles').update({ first_name: clean(first_name), last_name: clean(last_name) }).eq('id', userId).select().single()
+  )
+}
+
+// ---------- Perfil del Chinchonazo ----------
+/** Biografía y redes de tu perfil (las ve todo el mundo). */
+export async function updateMyBio(userId, { bio, links }) {
+  return check(
+    await sb.from('profiles').update({ chinchon_bio: bio || null, chinchon_links: links }).eq('id', userId).select().single()
+  )
+}
+/** Perfil privado: tus estadísticas solo las ven tus amigos. */
+export async function setPrivate(userId, on) {
+  return check(await sb.from('profiles').update({ chinchon_private: on }).eq('id', userId).select().single())
+}
+/** Cuántos amigos tiene un jugador. */
+export async function friendCount(userId) {
+  return check(await sb.rpc('truco_friend_count', { p_user: userId })) ?? 0
+}
+/** Ficha de chinchón de un jugador: puntos, puesto y (si no es privado) ganadas, jugadas y racha. */
+export async function playerCard(userId) {
+  const rows = check(await sb.rpc('chinchon_card', { p_user: userId }))
+  const r = rows?.[0] ?? {}
+  const num = (x) => (x === null || x === undefined ? null : Number(x))
+  return { points: Number(r.points ?? 0), wins: num(r.wins), played: num(r.played), streak: num(r.streak), pos: num(r.pos), private: Boolean(r.private) }
+}
+
+// ---------- Ayuda (va a la misma tabla del Trucazo, marcado como del Chinchonazo) ----------
+export async function sendReport(message, context = {}) {
+  const user = (await sb.auth.getUser()).data.user
+  check(await sb.from('truco_reports').insert({ user_id: user?.id, message: message.trim(), context, game: 'chinchonazo' }))
 }
 
 export async function getProfile(id) {

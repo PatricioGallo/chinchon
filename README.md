@@ -12,6 +12,10 @@ Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). S
   terminar perdiendo = 1; abandonar = 0. Máximo 3 victorias por día contra el mismo rival. Global o entre amigos (histórico).
 - Niveles: 12, como las cartas de un palo (el nivel N se muestra con el N de oro), de Mirón a Chinchón.
   Salen de los puntos históricos; cada escalón cuesta 1,4 veces el anterior (ver `src/server/levels.js`).
+  Se ven todos (con cuántos puntos pide cada uno) en Ranking → Niveles, desde el inicio y tocando el nivel en un perfil.
+- Perfiles como en el Trucazo: amigos, bio y redes (`chinchon_bio`, `chinchon_links`), nivel, estadísticas y amistad.
+  Tocando a cualquier jugador (ranking, amigos, mesas) se abre su perfil. Perfil privado con `chinchon_private`.
+- Configuración como en el Trucazo: Perfil, Cuenta (datos, Google, mail, contraseña), Privacidad, App y Ayuda (reportes a `truco_reports` con game = 'chinchonazo').
 - Mesas privadas: con amigos invitados o por código; la compu completa si falta alguien.
 - Mesas públicas: aparecen en la lista de mesas abiertas, hasta 6 jugadores y sin compu. Con dos ya se arranca.
   Antes de sentarse se ve quién está y cuántos puntos lleva cada uno. Quien se sienta con la partida empezada

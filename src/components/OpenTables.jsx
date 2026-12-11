@@ -3,6 +3,7 @@ import * as api from '@api'
 import { displayName } from '../api/shared.js'
 import { levelOf } from '../server/levels.js'
 import Avatar from './Avatar.jsx'
+import { openProps } from './Ranking.jsx'
 import { LevelBadge } from './Level.jsx'
 
 /** Mesas públicas en tiempo real, con las fotos, nombres y puntos de ranking de quienes están sentados. */
@@ -109,7 +110,7 @@ export function OpenTablesList({ lobby, myId, myPoints = 0, mine = [], onPeek })
 }
 
 /** Antes de sentarse: quién está en la mesa, cuántos puntos lleva cada uno y con cuántos entrarías. */
-export function TablePreview({ lobby, roomId, onJoin, onBack }) {
+export function TablePreview({ lobby, roomId, onJoin, onBack, onOpenPlayer }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const t = lobby.tables?.find((x) => x.room_id === roomId)
@@ -170,7 +171,7 @@ export function TablePreview({ lobby, roomId, onJoin, onBack }) {
             )
           const p = people[s.userId]
           return (
-            <li key={i} className={`lobby-seat ${s.out ? 'is-out' : ''}`}>
+            <li key={i} className={`lobby-seat tap-row ${s.out ? 'is-out' : ''}`} {...openProps(onOpenPlayer, s.userId)}>
               <Avatar profile={p ?? { username: '?' }} size={38} />
               <span className="person-text">
                 <b>

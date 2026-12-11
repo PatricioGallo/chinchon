@@ -454,3 +454,58 @@ grant execute on function public.chinchon_points(uuid[]) to authenticated, servi
 --     timeout_milliseconds := 20000
 --   );
 -- $cron$);
+
+-- ================= Perfiles y configuración (como el Trucazo) =================
+-- Biografía, redes y privacidad propias del Chinchonazo (como sudoku_* y truco_*)
+alter table public.profiles add column if not exists chinchon_bio text;
+alter table public.profiles add column if not exists chinchon_links jsonb not null default '{}'::jsonb;
+alter table public.profiles add column if not exists chinchon_private boolean not null default false;
+
+-- Reportes de errores: van a la tabla del Trucazo, marcados como del Chinchonazo
+alter table public.truco_reports drop constraint if exists truco_reports_game_check;
+alter table public.truco_reports add constraint truco_reports_game_check check (game = any (array['truco'::text, 'sudokazo'::text, 'chinchonazo'::text]));
+
+-- Ficha de un jugador: puntos y puesto (siempre); ganadas, jugadas, racha y país solo si el perfil
+-- no es privado, o si es amigo o soy yo. streak > 0 = ganando seguidas, < 0 = perdiendo seguidas.
+create or replace function public.chinchon_card(p_user uuid)
+returns table (points bigint, wins bigint, played bigint, streak integer, pos bigint, country text, private boolean)
+language sql stable security definer set search_path = public as $$
+  with rows as (
+    select c.user_id, c.points, case when c.won then 1 else 0 end as wins, 1 as played from chinchon_results c
+    union all
+    select b.user_id, b.points, b.wins, b.played from chinchon_stats_base b
+  ),
+  agg as (
+    select x.user_id, sum(x.points)::bigint as points, sum(x.wins)::bigint as wins, sum(x.played)::bigint as played
+    from rows x group by x.user_id
+  ),
+  mine as (select coalesce((select a.points from agg a where a.user_id = p_user), 0) as points,
+                  coalesce((select a.wins from agg a where a.user_id = p_user), 0) as wins,
+                  coalesce((select a.played from agg a where a.user_id = p_user), 0) as played),
+  recent as (
+    select c.won, row_number() over (order by c.created_at desc) as n
+    from chinchon_results c where c.user_id = p_user
+  ),
+  first_change as (
+    select min(r.n) as n from recent r where r.won is distinct from (select won from recent where n = 1)
+  ),
+  st as (
+    select case
+      when not exists (select 1 from recent) then 0
+      else (coalesce((select n from first_change), (select count(*) + 1 from recent)) - 1)::int
+           * case when (select won from recent where n = 1) then 1 else -1 end
+    end as streak
+  ),
+  pr as (select p.country, coalesce(p.chinchon_private, false) as private from profiles p where p.id = p_user),
+  ok as (select (p_user = auth.uid() or not (select private from pr) or truco_are_friends(auth.uid(), p_user)) as ok)
+  select m.points,
+         case when ok.ok then m.wins end,
+         case when ok.ok then m.played end,
+         case when ok.ok then st.streak end,
+         case when m.played > 0 then (select count(*) + 1 from agg a where a.points > m.points) end,
+         case when ok.ok then (select country from pr) end,
+         (select private from pr)
+  from mine m, st, ok;
+$$;
+revoke execute on function public.chinchon_card(uuid) from public, anon;
+grant execute on function public.chinchon_card(uuid) to authenticated;

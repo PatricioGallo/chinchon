@@ -6,6 +6,10 @@ import Card from './components/Card.jsx'
 import { newDeck } from './engine/cards.js'
 import './styles.css'
 import { registerSW } from 'virtual:pwa-register'
+import { captureInstallPrompt } from './pwa.js'
+
+// Guarda el aviso de "instalar la app" (Android/Chrome) para ofrecerlo desde Configuración → App
+captureInstallPrompt()
 
 // La app queda guardada en el celular. Cada vez que se vuelve a ella (o cada hora)
 // se fija si hay una versión nueva; si la hay, la instala y recarga sola.
