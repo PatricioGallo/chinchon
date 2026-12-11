@@ -24,6 +24,7 @@ import { LevelPanel, LevelsSheet } from './components/Level.jsx'
 import { CoinResult, CoinBalance } from './components/Coins.jsx'
 import Collection from './components/Collection.jsx'
 import Shop from './components/Shop.jsx'
+import MiniaSign from './components/MiniaSign.jsx'
 import { DECKS, giftActive, setMyCollection, validMesa } from './collection.js'
 import { addNew, useNewItems } from './newItems.js'
 
@@ -604,21 +605,15 @@ function Profile({ profile, onChange, onBack, onRanking, onSettings }) {
       <button className="btn btn-ghost" onClick={onSettings}>
         <Icon name="gear" size={20} /> Configuración
       </button>
-      <p className="muted small center">Es la misma cuenta que el Trucazo y el Sudokazo: la foto y el nombre se ven en todos los juegos.</p>
       {sharing && <ShareSheet points={card?.points ?? 0} onClose={() => setSharing(false)} />}
       {levelsOpen && <LevelsSheet points={card?.points ?? 0} onClose={() => setLevelsOpen(false)} />}
       <p className="credits">
-        Naipes: dibujos de{' '}
-        <a href="https://commons.wikimedia.org/wiki/User:Basquetteur" target="_blank" rel="noreferrer">
-          Basquetteur
-        </a>{' '}
-        (Wikimedia Commons), con licencia{' '}
-        <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noreferrer">
-          CC BY-SA 3.0
+        <a href="./licencias.html">Licencias</a> · <a href="./terminos.html">Términos</a> · <a href="./privacidad.html">Privacidad</a> ·{' '}
+        <a href="https://eltrucazo.com/?contacto" target="_blank" rel="noreferrer">
+          Contacto
         </a>
-        . Adaptados a imágenes livianas. El comodín es un dibujo propio, con la misma licencia.{' '}
-        <a href="./terminos.html">Términos</a> · <a href="./privacidad.html">Privacidad</a>
       </p>
+      <MiniaSign />
     </main>
   )
 }
