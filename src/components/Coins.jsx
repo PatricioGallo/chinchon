@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '@api'
+import { categoryById } from '../collection.js'
 
 let balance = null // null = todavía no se sabe
 const listeners = new Set()
@@ -76,7 +77,11 @@ function describe({ reason, ref }) {
   if (reason === 'online') return 'Ganaste una partida online'
   if (reason === 'online-perdida') return 'Jugaste una partida online'
   if (reason === 'regalo') return 'Regalo del Chinchonazo'
-  if (reason === 'compra') return 'Compra en la tienda'
+  if (reason === 'compra') {
+    const [kind, id] = String(ref ?? '').split(':')
+    const name = categoryById(kind)?.items.find((it) => it.id === id)?.name
+    return name ? `Compraste ${name}` : 'Compra en la tienda'
+  }
   return 'Movimiento'
 }
 

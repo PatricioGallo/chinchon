@@ -22,6 +22,10 @@ import Settings from './components/Settings.jsx'
 import ShareSheet from './components/ShareSheet.jsx'
 import { LevelPanel, LevelsSheet } from './components/Level.jsx'
 import { CoinResult, CoinBalance } from './components/Coins.jsx'
+import Collection from './components/Collection.jsx'
+import Shop from './components/Shop.jsx'
+import { DECKS, giftActive, setMyCollection, validMesa } from './collection.js'
+import { addNew, useNewItems } from './newItems.js'
 
 const PROFILE_KEY = 'chinchon.profile'
 
@@ -104,6 +108,27 @@ function Main({ profile, setProfile }) {
   // Partida contra la compu (se guarda en el celular)
   const [initialLocal] = useState(() => savedLocalMatch()?.match ?? null)
   const local = useLocalMatch(initialLocal)
+  // Colección: lo que elegiste (mesa y baraja) se usa en las partidas contra la máquina
+  setMyCollection(profile.chinchon_collection)
+  useEffect(() => {
+    api
+      .myItems()
+      .then((rows) => setMyCollection(profile.chinchon_collection, rows))
+      .catch(() => {})
+  }, [profile.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Regalos de temporada (la baraja de Navidad): la primera vez aparecen como "Nuevo" en la colección
+  useEffect(() => {
+    for (const d of DECKS.filter(giftActive)) {
+      const key = `chinchon.gift.${d.id}.${profile.id}`
+      try {
+        if (localStorage.getItem(key)) continue
+        localStorage.setItem(key, '1')
+      } catch {
+        continue
+      }
+      addNew(profile.id, 'decks', d.id)
+    }
+  }, [profile.id])
   const [localPlayers, setLocalPlayers] = useState(() => initialLocal?.players ?? 2)
   const [localLimit, setLocalLimit] = useState(() => initialLocal?.limit ?? 100)
 
@@ -194,6 +219,8 @@ function Main({ profile, setProfile }) {
           onQuit={() => (local.quit(), go('home'))}
           onBack={() => go('cpu')}
           timer={local.timer}
+          mesa={validMesa(local.match.mesa ?? 'clasica')}
+          deck={local.match.deck}
           overExtra={
             local.match.winner === 0 ? (
               <CoinResult award={local.award} won />
@@ -270,6 +297,22 @@ function Main({ profile, setProfile }) {
     return withToast(
       <div className="screen">
         <Ranking profile={profile} onOpenPlayer={openPlayer} onBack={() => go(screen.from ?? 'home')} />
+      </div>
+    )
+  }
+
+  if (screen.name === 'collection') {
+    return withToast(
+      <div className="screen">
+        <Collection profile={profile} onProfile={setProfile} onBack={() => go(screen.from ?? 'home')} onShop={() => go('shop', { from: 'collection' })} />
+      </div>
+    )
+  }
+
+  if (screen.name === 'shop') {
+    return withToast(
+      <div className="screen">
+        <Shop profile={profile} onBack={() => go(screen.from ?? 'home')} onCollection={() => go('collection', { from: 'shop' })} />
       </div>
     )
   }
@@ -358,6 +401,8 @@ function Main({ profile, setProfile }) {
         rooms={Object.values(rooms)}
         local={local}
         onCpu={() => go('cpu')}
+        onCollection={() => go('collection')}
+        onShop={() => go('shop')}
         onOnline={() => go('online')}
         onRanking={() => go('ranking', { from: 'home' })}
         onProfile={() => go('profile')}
@@ -372,7 +417,7 @@ function Main({ profile, setProfile }) {
   )
 }
 
-function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onProfile, onSettings, onOpenPlayer, onOpenRoom, people, notif, notifHandlers }) {
+function Home({ profile, friends, rooms, local, onCpu, onCollection, onShop, onOnline, onRanking, onProfile, onSettings, onOpenPlayer, onOpenRoom, people, notif, notifHandlers }) {
   const invites = rooms.filter((r) => r.status === 'waiting' && r.seats[r.mySeat]?.type === 'user' && !r.seats[r.mySeat].joined)
   const playing = rooms.filter((r) => r.status === 'playing').length
   const myTurn = rooms.filter((r) => r.status === 'playing' && r.match?.hand?.turn === r.mySeat && !r.match?.hand?.finished).length
@@ -381,6 +426,8 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
     return p ? displayName(p) : 'Un amigo'
   }
   const localOn = local.match && local.match.winner === null
+  const newCount = useNewItems(profile.id).length
+  const christmas = DECKS.some((d) => d.id === 'navidad' && giftActive(d))
   const onlineSub = myTurn
     ? `Te toca en ${myTurn} ${myTurn === 1 ? 'partida' : 'partidas'}`
     : playing
@@ -454,25 +501,32 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
             ›
           </span>
         </button>
-        <button className="category category-soon" disabled>
+        <button className="category category-collection" onClick={onCollection}>
           <span className="category-icon" aria-hidden="true">
             <Icon name="chest" size={32} strokeWidth={1.6} />
           </span>
           <span className="category-text">
-            <span className="mode-title">Colección</span>
-            <span className="mode-sub">Barajas, mesas y más</span>
+            <span className="mode-title">
+              Colección
+              {newCount > 0 && <span className="badge">{newCount}</span>}
+            </span>
+            <span className="mode-sub">{christmas ? '¡Regalo de Navidad: la baraja de Navidad!' : 'Tus barajas y mesas'}</span>
           </span>
-          <span className="tag">Pronto</span>
+          <span className="category-arrow" aria-hidden="true">
+            ›
+          </span>
         </button>
-        <button className="category category-soon" disabled>
+        <button className="category category-shop" onClick={onShop}>
           <span className="category-icon" aria-hidden="true">
             <Icon name="shop" size={32} strokeWidth={1.6} />
           </span>
           <span className="category-text">
             <span className="mode-title">Tienda</span>
-            <span className="mode-sub">Mesas y barajas nuevas</span>
+            <span className="mode-sub">Barajas y mesas nuevas con chincoins</span>
           </span>
-          <span className="tag">Pronto</span>
+          <span className="category-arrow" aria-hidden="true">
+            ›
+          </span>
         </button>
       </nav>
     </main>

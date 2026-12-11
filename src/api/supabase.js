@@ -162,7 +162,7 @@ export async function getProfile(id) {
 }
 export async function profilesByIds(ids) {
   if (!ids.length) return []
-  return check(await sb.from('profiles').select('id, username, first_name, last_name, avatar_url').in('id', ids))
+  return check(await sb.from('profiles').select('id, username, first_name, last_name, avatar_url, chinchon_collection').in('id', ids))
 }
 export async function uploadAvatar(userId, file) {
   const blob = await resizeImage(file)
@@ -349,4 +349,25 @@ export async function matchPoints(roomId, myId) {
   if (!row) return null
   const [all] = await Promise.all([pointsByIds([myId])])
   return { ...row, points_after: all[myId]?.points ?? row.points }
+}
+
+// ---------- Colección y tienda ----------
+/** Lo que elegís usar (baraja y mesa). */
+export async function setMyCollection(userId, collection) {
+  return check(await sb.from('profiles').update({ chinchon_collection: collection }).eq('id', userId).select().single())
+}
+/** Lo que compraste (lo de regalo viene con la app). */
+export async function myItems() {
+  const { data } = await sb.auth.getSession()
+  const uid = data.session?.user?.id
+  if (!uid) return []
+  return check(await sb.from('chinchon_items').select('kind, item_id, source, created_at').eq('user_id', uid))
+}
+/** Lo que hay en la tienda: [{ kind, item_id, price, sale_price }]. */
+export async function shopItems() {
+  return check(await sb.from('chinchon_shop').select('kind, item_id, price, sale_price').eq('active', true).order('price'))
+}
+/** Comprar con chincoins → { balance, paid }. */
+export async function buyItem(kind, itemId) {
+  return check(await sb.rpc('chinchon_buy', { p_kind: kind, p_item: itemId }))
 }

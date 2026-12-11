@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { bestMelds, cardName, isJoker, parseCard, SUITS } from '../engine/cards.js'
 import { CUT_MAX, roundDone } from '../engine/game.js'
-import Card from './Card.jsx'
+import Card, { setDeck } from './Card.jsx'
+import MesaDecor from './MesaDecor.jsx'
+import { MESAS_CLARAS } from '../mesas.js'
 import TurnTimer from './TurnTimer.jsx'
 
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1)
@@ -42,7 +44,8 @@ function ScoreBar({ score, limit }) {
   )
 }
 
-export default function Table({ view, me, actions, names, bubbles = {}, onAct, onNextHand, onRestart, onQuit, onBack, onLeave, leaveLabel = 'Abandonar', timer, pendingDraw = false, overExtra = null }) {
+export default function Table({ view, me, actions, names, bubbles = {}, onAct, onNextHand, onRestart, onQuit, onBack, onLeave, leaveLabel = 'Abandonar', timer, pendingDraw = false, overExtra = null, mesa = 'clasica', deck = null }) {
+  setDeck(deck) // la baraja de esta partida (antes de dibujar cualquier carta)
   const m = view
   const h = m.hand
   const n = m.players
@@ -279,7 +282,8 @@ export default function Table({ view, me, actions, names, bubbles = {}, onAct, o
         ))}
       </section>
 
-      <section className="felt felt-piles">
+      <section className={`felt felt-piles mesa-${mesa} ${MESAS_CLARAS.includes(mesa) ? 'is-light' : ''}`}>
+        <MesaDecor mesa={mesa} />
         <div className="piles">
           <button
             className={`pile pile-deck ${canDeck ? 'is-live' : ''}`}

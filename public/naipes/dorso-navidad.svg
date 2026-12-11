@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 462" width="300" height="462">
+  <!-- Dorso "Navidad": rojo con copos, un arbolito con estrella y acebo en las esquinas -->
+  <defs>
+    <radialGradient id="rojo" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#c8102e" />
+      <stop offset="0.65" stop-color="#9b0d24" />
+      <stop offset="1" stop-color="#5e0714" />
+    </radialGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe9a3" />
+      <stop offset="0.5" stop-color="#e0b44a" />
+      <stop offset="1" stop-color="#b8862a" />
+    </linearGradient>
+    <linearGradient id="pino" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9e57" />
+      <stop offset="1" stop-color="#16603a" />
+    </linearGradient>
+    <clipPath id="panel"><rect x="20" y="20" width="260" height="422" rx="14" /></clipPath>
+    <g id="copo" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none">
+      <path d="M0 -8 V8 M-7 -4 L7 4 M-7 4 L7 -4" />
+      <path d="M-2 -6 L0 -8 L2 -6 M-2 6 L0 8 L2 6" />
+    </g>
+    <g id="acebo">
+      <ellipse cx="-11" cy="-4" rx="12" ry="6" transform="rotate(-25)" fill="#1f7a45" />
+      <ellipse cx="11" cy="-4" rx="12" ry="6" transform="rotate(25)" fill="#1f7a45" />
+      <circle cx="-4" cy="3" r="4.5" fill="#e11d3a" stroke="#7a0a19" stroke-width="1" />
+      <circle cx="4" cy="3" r="4.5" fill="#e11d3a" stroke="#7a0a19" stroke-width="1" />
+      <circle cx="0" cy="-3" r="4.5" fill="#e11d3a" stroke="#7a0a19" stroke-width="1" />
+    </g>
+  </defs>
+  <rect width="300" height="462" rx="22" fill="#fff" />
+  <rect x="8" y="8" width="284" height="446" rx="18" fill="#5e0714" />
+  <g clip-path="url(#panel)">
+    <rect x="20" y="20" width="260" height="422" fill="url(#rojo)" />
+    <!-- copos -->
+    <g opacity="0.55">
+      <use href="#copo" transform="translate(60 70) scale(0.9)" />
+      <use href="#copo" transform="translate(235 92) scale(0.7)" />
+      <use href="#copo" transform="translate(48 190) scale(0.6)" />
+      <use href="#copo" transform="translate(250 220) scale(0.85)" />
+      <use href="#copo" transform="translate(70 330) scale(0.75)" />
+      <use href="#copo" transform="translate(232 360) scale(0.6)" />
+      <use href="#copo" transform="translate(150 405) scale(0.7)" />
+      <use href="#copo" transform="translate(110 52) scale(0.5)" />
+      <use href="#copo" transform="translate(196 150) scale(0.5)" />
+    </g>
+    <!-- arbolito -->
+    <g transform="translate(150 236)">
+      <circle r="98" fill="rgb(255 255 255 / 0.06)" />
+      <path d="M0 -92 L-46 -30 H-26 L-62 22 H-36 L-74 72 H74 L36 22 H62 L26 -30 H46 Z" fill="url(#pino)" stroke="#0e4a2b" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M-40 -18 Q0 0 38 -22 M-55 36 Q0 56 56 32" stroke="url(#oro)" stroke-width="3" fill="none" />
+      <g>
+        <circle cx="-22" cy="-44" r="5" fill="#ffd54a" /><circle cx="18" cy="-10" r="5" fill="#e11d3a" stroke="#fff" stroke-width="1" />
+        <circle cx="-30" cy="8" r="5.5" fill="#4ab3ff" /><circle cx="34" cy="48" r="6" fill="#ffd54a" />
+        <circle cx="-44" cy="56" r="6" fill="#e11d3a" stroke="#fff" stroke-width="1" /><circle cx="4" cy="30" r="5.5" fill="#fff" />
+        <circle cx="10" cy="-56" r="4.5" fill="#4ab3ff" />
+      </g>
+      <rect x="-11" y="72" width="22" height="18" rx="2" fill="#6b3a1f" />
+      <path d="M0 -122 L7 -104 L26 -104 L11 -93 L17 -75 L0 -86 L-17 -75 L-11 -93 L-26 -104 L-7 -104 Z" fill="url(#oro)" stroke="#8a5d12" stroke-width="1.5" stroke-linejoin="round" />
+    </g>
+    <!-- acebo en las esquinas -->
+    <use href="#acebo" transform="translate(50 48)" />
+    <use href="#acebo" transform="translate(250 48) scale(-1 1)" />
+    <use href="#acebo" transform="translate(50 416) scale(1 -1)" />
+    <use href="#acebo" transform="translate(250 416) scale(-1 -1)" />
+  </g>
+  <rect x="20" y="20" width="260" height="422" rx="14" fill="none" stroke="url(#oro)" stroke-width="4" />
+  <rect x="28" y="28" width="244" height="406" rx="10" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.7" />
+</svg>

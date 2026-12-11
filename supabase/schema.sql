@@ -684,3 +684,93 @@ begin
 end;
 $function$;
 revoke execute on function public.chinchon_record_result() from public, anon, authenticated;
+-- ================= Colección y tienda (como en el Trucazo) =================
+-- Lo que elige cada uno (baraja y mesa) vive en profiles.chinchon_collection; lo que compró, en chinchon_items.
+alter table public.profiles add column if not exists chinchon_collection jsonb;
+
+create table if not exists public.chinchon_items (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null,
+  item_id text not null,
+  source text not null default 'tienda',
+  created_at timestamptz not null default now(),
+  primary key (user_id, kind, item_id)
+);
+alter table public.chinchon_items enable row level security;
+drop policy if exists "ver mis items" on public.chinchon_items;
+create policy "ver mis items" on public.chinchon_items for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.chinchon_items from anon, authenticated;
+
+create table if not exists public.chinchon_shop (
+  kind text not null,
+  item_id text not null,
+  price integer not null check (price > 0),
+  sale_price integer check (sale_price is null or sale_price > 0),
+  active boolean not null default true,
+  primary key (kind, item_id)
+);
+alter table public.chinchon_shop enable row level security;
+drop policy if exists "ver la tienda" on public.chinchon_shop;
+create policy "ver la tienda" on public.chinchon_shop for select to authenticated using (active);
+revoke insert, update, delete on public.chinchon_shop from anon, authenticated;
+
+-- Mismos precios que en el Trucazo
+insert into public.chinchon_shop (kind, item_id, price) values
+  ('decks', 'neon', 1000), ('decks', 'deco', 1000), ('decks', 'fileteado', 1000), ('decks', 'celeste', 1000), ('decks', 'gaucho', 1000),
+  ('mesas', 'bodegon', 400), ('mesas', 'poker', 400), ('mesas', 'campo', 400), ('mesas', 'cafe', 400),
+  ('mesas', 'tango', 600), ('mesas', 'parrilla', 600)
+on conflict (kind, item_id) do nothing;
+
+-- Comprar con chincoins
+create or replace function public.chinchon_buy(p_kind text, p_item text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  cost integer;
+  bal integer;
+begin
+  if uid is null then raise exception 'Tenés que iniciar sesión'; end if;
+  select coalesce(s.sale_price, s.price) into cost from chinchon_shop s where s.kind = p_kind and s.item_id = p_item and s.active;
+  if cost is null then raise exception 'Ese ítem no está a la venta'; end if;
+  perform 1 from chinchon_wallets w where w.user_id = uid for update;
+  if exists (select 1 from chinchon_items i where i.user_id = uid and i.kind = p_kind and i.item_id = p_item) then
+    raise exception 'Ya lo tenés en tu colección';
+  end if;
+  update chinchon_wallets w set balance = w.balance - cost, updated_at = now()
+  where w.user_id = uid and w.balance >= cost
+  returning w.balance into bal;
+  if bal is null then raise exception 'No te alcanzan las chincoins'; end if;
+  insert into chinchon_items (user_id, kind, item_id, source) values (uid, p_kind, p_item, 'tienda');
+  insert into chinchon_coin_log (user_id, amount, base, reason, ref, capped) values (uid, -cost, -cost, 'compra', p_kind || ':' || p_item, false);
+  return jsonb_build_object('balance', bal, 'paid', cost);
+end;
+$$;
+revoke all on function public.chinchon_buy(text, text) from public, anon;
+grant execute on function public.chinchon_buy(text, text) to authenticated;
+
+-- Solo se puede elegir lo que es tuyo (lo de regalo, la de Navidad mientras dure, o lo comprado)
+create or replace function public.chinchon_collection_guard()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  v text;
+begin
+  if uid is null or uid <> new.id then return new; end if;
+  if new.chinchon_collection is not distinct from old.chinchon_collection then return new; end if;
+  v := new.chinchon_collection ->> 'decks';
+  if v is distinct from (old.chinchon_collection ->> 'decks') and coalesce(v, 'random') not in ('random', 'clasica')
+     and not (v = 'navidad' and now() < '2027-01-09T03:00:00Z'::timestamptz)
+     and not exists (select 1 from chinchon_items i where i.user_id = uid and i.kind = 'decks' and i.item_id = v) then
+    raise exception 'Esa baraja no es tuya: se compra en la tienda';
+  end if;
+  v := new.chinchon_collection ->> 'mesas';
+  if v is distinct from (old.chinchon_collection ->> 'mesas') and coalesce(v, 'random') not in ('random', 'clasica', 'bar')
+     and not exists (select 1 from chinchon_items i where i.user_id = uid and i.kind = 'mesas' and i.item_id = v) then
+    raise exception 'Esa mesa no es tuya: se compra en la tienda';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists chinchon_collection_guard on public.profiles;
+create trigger chinchon_collection_guard before update of chinchon_collection on public.profiles
+  for each row execute function public.chinchon_collection_guard();

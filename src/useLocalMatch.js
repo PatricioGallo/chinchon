@@ -5,6 +5,7 @@ import { chooseAction } from './engine/ai.js'
 import { TURN_MS } from './server/rooms.js'
 import * as api from '@api'
 import { setBalance } from './components/Coins.jsx'
+import { pickMesa, pickDeck } from './collection.js'
 
 const KEY = 'chinchon.local'
 const ME = 0
@@ -99,7 +100,8 @@ export function useLocalMatch(initial) {
   }, [won]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextHand = () => setMatch((m) => deal(m))
-  const restart = (players, limit) => (setAward(null), setMatch(deal(createMatch({ players, limit }))))
+  // Cada partida nueva usa la mesa y la baraja de tu colección (o una al azar si elegiste "aleatoria")
+  const restart = (players, limit) => (setAward(null), setMatch({ ...deal(createMatch({ players, limit })), mesa: pickMesa(), deck: pickDeck() }))
   const quit = () => (setAward(null), setMatch(null))
 
   return { match, view: match ? viewFor(match, ME) : null, me: ME, act, bubbles, nextHand, restart, quit, timer: turnTimer, award }

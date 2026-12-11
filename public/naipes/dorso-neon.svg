@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 462" width="300" height="462">
+  <!-- Dorso "Neón": atardecer sintético, sol a rayas y grilla en perspectiva -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12002b" />
+      <stop offset="0.5" stop-color="#3a0763" />
+      <stop offset="0.62" stop-color="#7a0f78" />
+      <stop offset="1" stop-color="#0b0020" />
+    </linearGradient>
+    <linearGradient id="sol" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe14d" />
+      <stop offset="0.55" stop-color="#ff5ea8" />
+      <stop offset="1" stop-color="#ff2bd6" />
+    </linearGradient>
+    <linearGradient id="borde" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00f0ff" />
+      <stop offset="0.5" stop-color="#ff2bd6" />
+      <stop offset="1" stop-color="#00f0ff" />
+    </linearGradient>
+    <clipPath id="panel"><rect x="20" y="20" width="260" height="422" rx="16" /></clipPath>
+    <clipPath id="medio"><rect x="20" y="20" width="260" height="231" /></clipPath>
+    <filter id="brillo" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="b" />
+      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+  <rect width="300" height="462" rx="22" fill="#fff" />
+  <rect x="8" y="8" width="284" height="446" rx="18" fill="#0b0020" />
+  <g clip-path="url(#panel)">
+    <rect x="20" y="20" width="260" height="422" fill="url(#cielo)" />
+    <!-- estrellas -->
+    <g fill="#fff" opacity="0.8">
+      <circle cx="52" cy="58" r="1.6" /><circle cx="96" cy="40" r="1.1" /><circle cx="240" cy="62" r="1.8" />
+      <circle cx="210" cy="104" r="1.1" /><circle cx="70" cy="122" r="1.2" /><circle cx="262" cy="140" r="1" />
+      <circle cx="150" cy="46" r="1.3" /><circle cx="38" cy="170" r="1" /><circle cx="186" cy="34" r="1" />
+    </g>
+    <!-- sol a rayas -->
+    <g clip-path="url(#medio)" filter="url(#brillo)">
+      <circle cx="150" cy="238" r="86" fill="url(#sol)" />
+      <g fill="#3a0763">
+        <rect x="40" y="188" width="220" height="5" /><rect x="40" y="203" width="220" height="7" />
+        <rect x="40" y="219" width="220" height="9" /><rect x="40" y="236" width="220" height="12" />
+      </g>
+    </g>
+    <!-- horizonte y grilla -->
+    <rect x="20" y="250" width="260" height="2.5" fill="#00f0ff" filter="url(#brillo)" />
+    <g stroke="#ff2bd6" stroke-width="1.6" opacity="0.9" filter="url(#brillo)">
+      <path d="M150 252 L150 442 M150 252 L110 442 M150 252 L190 442 M150 252 L68 442 M150 252 L232 442 M150 252 L20 430 M150 252 L280 430 M150 252 L20 330 M150 252 L280 330" />
+      <path d="M20 262 H280 M20 276 H280 M20 296 H280 M20 324 H280 M20 362 H280 M20 412 H280" />
+    </g>
+  </g>
+  <!-- marco de neón -->
+  <rect x="20" y="20" width="260" height="422" rx="16" fill="none" stroke="url(#borde)" stroke-width="4" filter="url(#brillo)" />
+  <rect x="30" y="30" width="240" height="402" rx="11" fill="none" stroke="#00f0ff" stroke-width="1.2" opacity="0.6" />
+</svg>

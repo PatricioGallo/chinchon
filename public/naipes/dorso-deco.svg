@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 462" width="300" height="462">
+  <!-- Dorso "Art déco": negro y oro, abanicos y rayos como en los salones de los años 20 -->
+  <defs>
+    <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7e08a" />
+      <stop offset="0.35" stop-color="#d4a43a" />
+      <stop offset="0.6" stop-color="#fff1b0" />
+      <stop offset="1" stop-color="#a87a1c" />
+    </linearGradient>
+    <radialGradient id="fondo" cx="50%" cy="50%" r="70%">
+      <stop offset="0" stop-color="#1d1a14" />
+      <stop offset="1" stop-color="#050505" />
+    </radialGradient>
+    <clipPath id="panel"><rect x="20" y="20" width="260" height="422" rx="10" /></clipPath>
+    <g id="abanico">
+      <path d="M0 0 L-70 -70 A99 99 0 0 1 70 -70 Z" fill="none" stroke="url(#oro)" stroke-width="2.2" />
+      <path d="M0 0 L-46 -46 A65 65 0 0 1 46 -46 Z" fill="none" stroke="url(#oro)" stroke-width="1.6" />
+      <path d="M0 0 L-22 -22 A31 31 0 0 1 22 -22 Z" fill="url(#oro)" />
+      <path d="M0 0 L0 -99 M0 0 L-38 -91 M0 0 L38 -91" stroke="url(#oro)" stroke-width="1.4" />
+    </g>
+  </defs>
+  <rect width="300" height="462" rx="22" fill="#fff" />
+  <rect x="8" y="8" width="284" height="446" rx="18" fill="#050505" />
+  <g clip-path="url(#panel)">
+    <rect x="20" y="20" width="260" height="422" fill="url(#fondo)" />
+    <!-- rayos desde el centro -->
+    <g stroke="url(#oro)" stroke-width="1" opacity="0.35">
+      <path d="M150 231 L20 20 M150 231 L85 20 M150 231 L150 20 M150 231 L215 20 M150 231 L280 20 M150 231 L280 120 M150 231 L280 231 M150 231 L280 342 M150 231 L280 442 M150 231 L215 442 M150 231 L150 442 M150 231 L85 442 M150 231 L20 442 M150 231 L20 342 M150 231 L20 231 M150 231 L20 120" />
+    </g>
+    <!-- abanicos arriba y abajo -->
+    <use href="#abanico" transform="translate(150 150)" />
+    <use href="#abanico" transform="translate(150 312) rotate(180)" />
+    <!-- rombo central -->
+    <path d="M150 196 L184 231 L150 266 L116 231 Z" fill="#050505" stroke="url(#oro)" stroke-width="3" />
+    <path d="M150 210 L170 231 L150 252 L130 231 Z" fill="url(#oro)" />
+    <!-- escalonados en las esquinas -->
+    <g fill="none" stroke="url(#oro)" stroke-width="2">
+      <path d="M32 72 V32 H72 M32 58 V46 H46 V32 M44 72 V44 H72" />
+      <path d="M268 72 V32 H228 M268 58 V46 H254 V32 M256 72 V44 H228" />
+      <path d="M32 390 V430 H72 M32 404 V416 H46 V430 M44 390 V418 H72" />
+      <path d="M268 390 V430 H228 M268 404 V416 H254 V430 M256 390 V418 H228" />
+    </g>
+  </g>
+  <rect x="20" y="20" width="260" height="422" rx="10" fill="none" stroke="url(#oro)" stroke-width="4" />
+  <rect x="27" y="27" width="246" height="408" rx="7" fill="none" stroke="url(#oro)" stroke-width="1" />
+</svg>

@@ -19,6 +19,11 @@ Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). S
 - Chincoins (como las trucoins): contra la máquina, al ganar, 2 a 5 según el límite + 1 por rival de más
   (tope 50 por día); online en mesas públicas, 12 por ganar (+2 por rival de más) y 3 por terminar. Las calcula la
   base (`chinchon_award`, y el trigger de resultados para online). Al terminar se muestran los puntos y las chincoins.
+- Colección y tienda (como en el Trucazo): barajas (otro dorso, `public/naipes/dorso-*.svg`) y mesas (`MesaDecor`).
+  De regalo: baraja clásica y mesas clásica y bar; la baraja de Navidad, para todos hasta el 8 de enero.
+  En la tienda, con chincoins y a los mismos precios del Trucazo: 5 barajas (1000) y 6 mesas (400 y 600).
+  Contra la máquina se usa lo que elegiste; online, lo de quien creó la sala. Base: `chinchon_items`,
+  `chinchon_shop`, `chinchon_buy` y `profiles.chinchon_collection` (con un trigger que solo deja elegir lo tuyo).
 - Mesas privadas: con amigos invitados o por código; la compu completa si falta alguien.
 - Mesas públicas: aparecen en la lista de mesas abiertas, hasta 6 jugadores y sin compu. Con dos ya se arranca.
   Antes de sentarse se ve quién está y cuántos puntos lleva cada uno. Quien se sienta con la partida empezada

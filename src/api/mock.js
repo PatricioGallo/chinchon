@@ -451,3 +451,42 @@ export async function matchPoints(roomId, myId) {
   const points = won ? 10 * (humans - 1) + (room.match.reenganche[room.match.winner] ? 0 : 5) : 1
   return { points, won, points_after: me.points }
 }
+
+// ---------- Colección y tienda (simulado) ----------
+const SHOP = [
+  ...['neon', 'deco', 'fileteado', 'celeste', 'gaucho'].map((id) => ({ kind: 'decks', item_id: id, price: 1000, sale_price: null })),
+  ...['bodegon', 'poker', 'campo', 'cafe'].map((id) => ({ kind: 'mesas', item_id: id, price: 400, sale_price: null })),
+  ...['tango', 'parrilla'].map((id) => ({ kind: 'mesas', item_id: id, price: 600, sale_price: null })),
+]
+const ITEMS = 'chinchon.mock.items'
+const itemsDb = () => {
+  try {
+    return JSON.parse(localStorage.getItem(ITEMS)) ?? {}
+  } catch {
+    return {}
+  }
+}
+export async function setMyCollection(userId, collection) {
+  return updateProfileRow(userId, { chinchon_collection: collection })
+}
+export async function myItems() {
+  return itemsDb()[session()] ?? []
+}
+export async function shopItems() {
+  await net()
+  return SHOP
+}
+export async function buyItem(kind, itemId) {
+  await net()
+  const s = SHOP.find((x) => x.kind === kind && x.item_id === itemId)
+  if (!s) throw new Error('Ese ítem no está a la venta')
+  const uid = session()
+  const d = itemsDb()
+  if ((d[uid] ?? []).some((i) => i.kind === kind && i.item_id === itemId)) throw new Error('Ya lo tenés en tu colección')
+  const cost = s.sale_price ?? s.price
+  if ((await wallet()) < cost) throw new Error('No te alcanzan las chincoins')
+  const balance = credit(uid, -cost, 'compra', `${kind}:${itemId}`)
+  d[uid] = [...(d[uid] ?? []), { kind, item_id: itemId, source: 'tienda', created_at: new Date().toISOString() }]
+  localStorage.setItem(ITEMS, JSON.stringify(d))
+  return { balance, paid: cost }
+}

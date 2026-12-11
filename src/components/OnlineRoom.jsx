@@ -9,6 +9,7 @@ import Avatar from './Avatar.jsx'
 import { LevelBadge } from './Level.jsx'
 import { openProps, RatingResult } from './Ranking.jsx'
 import { OnlineCoinResult } from './Coins.jsx'
+import { roomLooks } from '../collection.js'
 
 /** Sala online: espera de jugadores y mesa. `room` es mi vista (llega en tiempo real). */
 export default function OnlineRoom({ room, profile, people, onBack, onView, onOpenPlayer }) {
@@ -208,6 +209,8 @@ export default function OnlineRoom({ room, profile, people, onBack, onView, onOp
   }
 
   const match = optimistic?.version === room.version ? optimistic.match : room.match
+  // La mesa y la baraja son las de quien creó la sala
+  const looks = roomLooks(room.hostId === profile.id ? profile : people[room.hostId], room.id)
   const actions = busy || optimistic ? [] : legalActions(match, room.mySeat)
   const send = (a) => {
     // Tirar y levantar del pozo se muestran al instante; el servidor confirma enseguida
@@ -229,6 +232,8 @@ export default function OnlineRoom({ room, profile, people, onBack, onView, onOp
         onNextHand={() => run(() => api.actRoom(room.id, { type: 'next' }).then(onView).catch(() => {}))}
         timer={{ deadline, total: TURN_MS, onExpire: expire }}
         onRestart={null}
+        mesa={looks.mesa}
+        deck={looks.deck}
         overExtra={
           match.winner !== null && room.mySeat !== -1 ? (
             <>
