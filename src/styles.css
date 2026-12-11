@@ -838,8 +838,8 @@ html { background: var(--wood-2); }
 .pile-top { animation: card-in 0.25s ease-out both; }
 @keyframes glow { 50% { box-shadow: 0 0 0 3px rgb(227 196 120 / 0.35), 0 10px 22px rgb(0 0 0 / 0.45); } }
 .last-move { margin: 0; font-size: 0.88rem; font-weight: 700; color: rgb(255 255 255 / 0.8); text-align: center; }
-.felt-piles .turn-text { position: static; transform: none; margin: 0; }
-.felt-piles .turn-timer { position: static; transform: none; width: min(240px, 80%); }
+.felt-piles .turn-text { position: static; inset: auto; transform: none; margin: 0; }
+.felt-piles .turn-timer { position: static; inset: auto; transform: none; width: min(240px, 80%); }
 
 /* Mi puntaje y mi mano */
 .me-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 0 4px; }
