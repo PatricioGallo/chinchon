@@ -399,3 +399,55 @@ export async function sendReport(message) {
   await net()
   if (message.trim().length < 3) throw new Error('Contanos un poco más.')
 }
+
+// ---------- Chincoins (simulado) ----------
+const COINS = 'chinchon.mock.coins'
+const coinDb = () => {
+  try {
+    return JSON.parse(localStorage.getItem(COINS)) ?? {}
+  } catch {
+    return {}
+  }
+}
+const credit = (uid, amount, reason, ref) => {
+  const d = coinDb()
+  d[uid] ??= { balance: 0, log: [] }
+  d[uid].balance += amount
+  d[uid].log.unshift({ amount, base: amount, reason, ref, created_at: new Date().toISOString() })
+  localStorage.setItem(COINS, JSON.stringify(d))
+  return d[uid].balance
+}
+export async function wallet() {
+  return coinDb()[session()]?.balance ?? 0
+}
+export async function awardCoins({ players, limit }) {
+  await net()
+  const base = ({ 100: 5, 75: 4, 50: 3, 25: 2 }[limit] ?? 0) + Math.max(0, Math.min(players, 6) - 2)
+  return { amount: base, reason: 'libre', mult: 1, left_today: 45, balance: credit(session(), base, 'libre', `${players}x${limit}`) }
+}
+export async function coinHistory(limit = 50) {
+  return (coinDb()[session()]?.log ?? []).slice(0, limit)
+}
+export async function onlineCoins(roomId, myId) {
+  const row = (coinDb()[myId]?.log ?? []).find((l) => l.ref === roomId)
+  if (row) return { amount: row.amount, mult: 1 }
+  // Simulado: se anotan al pedirlas por primera vez
+  const room = db().rooms[roomId]
+  if (!room?.match || room.status !== 'finished' || room.visibility !== 'public') return null
+  const seat = room.seats.findIndex((s) => s.userId === myId)
+  const humans = room.seats.filter((s) => s.type === 'user').length
+  const won = room.match.winner === seat
+  const amount = won ? 12 + 2 * Math.max(0, humans - 2) : 3
+  credit(myId, amount, won ? 'online' : 'online-perdida', roomId)
+  return { amount, mult: 1 }
+}
+export async function matchPoints(roomId, myId) {
+  const rows = await chinchonRanking('global', 'all')
+  const me = rows.find((r) => r.user_id === myId)
+  const room = db().rooms[roomId]
+  if (!room?.match || !me) return null
+  const won = room.match.winner === room.seats.findIndex((s) => s.userId === myId)
+  const humans = room.seats.filter((s) => s.type === 'user').length
+  const points = won ? 10 * (humans - 1) + (room.match.reenganche[room.match.winner] ? 0 : 5) : 1
+  return { points, won, points_after: me.points }
+}

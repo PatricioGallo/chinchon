@@ -42,7 +42,7 @@ function ScoreBar({ score, limit }) {
   )
 }
 
-export default function Table({ view, me, actions, names, bubbles = {}, onAct, onNextHand, onRestart, onQuit, onBack, onLeave, leaveLabel = 'Abandonar', timer, pendingDraw = false }) {
+export default function Table({ view, me, actions, names, bubbles = {}, onAct, onNextHand, onRestart, onQuit, onBack, onLeave, leaveLabel = 'Abandonar', timer, pendingDraw = false, overExtra = null }) {
   const m = view
   const h = m.hand
   const n = m.players
@@ -403,7 +403,7 @@ export default function Table({ view, me, actions, names, bubbles = {}, onAct, o
       </nav>
 
       {h.finished && h.result && m.winner === null && <HandResult m={m} me={me} names={names} onNext={onNextHand} />}
-      {m.winner !== null && <MatchOver m={m} me={me} names={names} onRestart={onRestart} onQuit={onQuit} />}
+      {m.winner !== null && <MatchOver m={m} me={me} names={names} onRestart={onRestart} onQuit={onQuit} extra={overExtra} />}
     </main>
   )
 }
@@ -463,7 +463,7 @@ function HandResult({ m, me, names, onNext }) {
   )
 }
 
-function MatchOver({ m, me, names, onRestart, onQuit }) {
+function MatchOver({ m, me, names, onRestart, onQuit, extra }) {
   const won = m.winner === me
   const chinchon = m.hand?.result?.chinchon
   const order = [...Array(m.players).keys()].filter((s) => !m.empty?.[s] && !m.joining?.[s]).sort((a, b) => (a === m.winner ? -1 : b === m.winner ? 1 : m.scores[a] - m.scores[b]))
@@ -480,6 +480,7 @@ function MatchOver({ m, me, names, onRestart, onQuit }) {
             </li>
           ))}
         </ol>
+        {extra && <div className="match-over-extra">{extra}</div>}
         <div className={onRestart ? 'sheet-actions' : 'sheet-actions single'}>
           {onRestart && (
             <button className="btn btn-primary" onClick={onRestart}>

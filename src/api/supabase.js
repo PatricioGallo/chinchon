@@ -311,3 +311,42 @@ export async function pointsByIds(ids) {
 export async function chinchonRanking(scope = 'global', period = 'month') {
   return check(await sb.rpc('chinchon_ranking', { p_scope: scope, p_period: period, lim: 50 }))
 }
+
+// ---------- Chincoins ----------
+/** Mi saldo de chincoins. */
+export async function wallet() {
+  const rows = check(await sb.from('chinchon_wallets').select('balance'))
+  return rows[0]?.balance ?? 0
+}
+/** Ganaste contra la máquina: la base decide cuánto suma (y aplica el tope diario) → { amount, reason, balance, left_today }. */
+export async function awardCoins({ players, limit }) {
+  return check(await sb.rpc('chinchon_award', { p_players: players, p_limit: limit }))
+}
+/** Mis últimos movimientos de chincoins, del más nuevo al más viejo. */
+export async function coinHistory(limit = 50) {
+  return check(
+    await sb.from('chinchon_coin_log').select('amount, base, reason, ref, created_at').order('created_at', { ascending: false }).limit(limit)
+  )
+}
+/** Chincoins que me dio una partida online (null si todavía no se anotaron o no correspondían). */
+export async function onlineCoins(roomId, myId) {
+  const row = check(
+    await sb
+      .from('chinchon_coin_log')
+      .select('amount, base')
+      .eq('ref', roomId)
+      .eq('user_id', myId)
+      .in('reason', ['online', 'online-perdida'])
+      .maybeSingle()
+  )
+  return row ? { amount: row.amount, mult: 1 } : null
+}
+/** Puntos de ranking que me dio una partida online (null si todavía no se anotaron o no contaba). */
+export async function matchPoints(roomId, myId) {
+  const row = check(
+    await sb.from('chinchon_results').select('points, won, chinchon, abandoned').eq('room_id', roomId).eq('user_id', myId).maybeSingle()
+  )
+  if (!row) return null
+  const [all] = await Promise.all([pointsByIds([myId])])
+  return { ...row, points_after: all[myId]?.points ?? row.points }
+}

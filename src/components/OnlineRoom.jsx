@@ -7,7 +7,8 @@ import { CPU_NAMES, roomTitle } from '../roomText.js'
 import Table from './Table.jsx'
 import Avatar from './Avatar.jsx'
 import { LevelBadge } from './Level.jsx'
-import { openProps } from './Ranking.jsx'
+import { openProps, RatingResult } from './Ranking.jsx'
+import { OnlineCoinResult } from './Coins.jsx'
 
 /** Sala online: espera de jugadores y mesa. `room` es mi vista (llega en tiempo real). */
 export default function OnlineRoom({ room, profile, people, onBack, onView, onOpenPlayer }) {
@@ -228,6 +229,14 @@ export default function OnlineRoom({ room, profile, people, onBack, onView, onOp
         onNextHand={() => run(() => api.actRoom(room.id, { type: 'next' }).then(onView).catch(() => {}))}
         timer={{ deadline, total: TURN_MS, onExpire: expire }}
         onRestart={null}
+        overExtra={
+          match.winner !== null && room.mySeat !== -1 ? (
+            <>
+              <RatingResult roomId={room.id} userId={profile.id} />
+              {isPublic && <OnlineCoinResult roomId={room.id} userId={profile.id} />}
+            </>
+          ) : null
+        }
         onQuit={() => (room.status === 'finished' ? (api.dismissRoom(room.id), onBack()) : onBack())}
         leaveLabel={isPublic ? 'Levantarme' : 'Abandonar'}
         onLeave={room.status === 'playing' ? () => run(async () => (await api.actRoom(room.id, { type: 'leave' }), api.dismissRoom(room.id), onBack())) : null}

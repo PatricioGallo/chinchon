@@ -21,6 +21,7 @@ import PlayerProfile, { PlayerHeader, ProfileExtras, StatsGrid, usePlayerCard } 
 import Settings from './components/Settings.jsx'
 import ShareSheet from './components/ShareSheet.jsx'
 import { LevelPanel, LevelsSheet } from './components/Level.jsx'
+import { CoinResult, CoinBalance } from './components/Coins.jsx'
 
 const PROFILE_KEY = 'chinchon.profile'
 
@@ -193,6 +194,13 @@ function Main({ profile, setProfile }) {
           onQuit={() => (local.quit(), go('home'))}
           onBack={() => go('cpu')}
           timer={local.timer}
+          overExtra={
+            local.match.winner === 0 ? (
+              <CoinResult award={local.award} won />
+            ) : (
+              <p className="muted small">Contra la máquina se ganan chincoins solo al ganar.</p>
+            )
+          }
         />
       </div>
     )
@@ -397,6 +405,7 @@ function Home({ profile, friends, rooms, local, onCpu, onOnline, onRanking, onPr
       </header>
       <div className="greeting-row">
         <p className="greeting">Hola, {profile.first_name || profile.username}. ¿Unas manos?</p>
+        <CoinBalance />
       </div>
 
       {invites.length > 0 && (

@@ -509,3 +509,178 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.chinchon_card(uuid) from public, anon;
 grant execute on function public.chinchon_card(uuid) to authenticated;
+-- ================= Chincoins: las monedas del Chinchonazo =================
+-- Igual que las trucoins: todo lo calcula la base; la app solo avisa que ganó.
+-- Contra la máquina: al ganar, según el límite (100: 5, 75: 4, 50: 3, 25: 2) + 1 por cada rival de más.
+--   Tope de 50 por día y nada si dos premios caen en menos de 60 segundos.
+-- Online (solo mesas públicas, al terminar): ganar 12 (+2 por cada rival de más de uno), terminar perdiendo 3,
+--   abandonar 0. Sin tope. Los jugadores de la casa no cobran.
+create table if not exists public.chinchon_wallets (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  balance integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.chinchon_wallets enable row level security;
+drop policy if exists "ver mi billetera" on public.chinchon_wallets;
+create policy "ver mi billetera" on public.chinchon_wallets for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.chinchon_wallets from anon, authenticated;
+
+create table if not exists public.chinchon_coin_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  amount integer not null,
+  base integer,
+  reason text not null,
+  ref text,
+  capped boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists chinchon_coin_log_user on public.chinchon_coin_log (user_id, created_at desc);
+create unique index if not exists chinchon_coin_log_online on public.chinchon_coin_log (user_id, ref) where reason in ('online', 'online-perdida');
+alter table public.chinchon_coin_log enable row level security;
+drop policy if exists "ver mis movimientos" on public.chinchon_coin_log;
+create policy "ver mis movimientos" on public.chinchon_coin_log for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.chinchon_coin_log from anon, authenticated;
+
+-- Acredita (con tope diario opcional) y devuelve cuánto sumó y el saldo
+create or replace function public.chinchon_credit(p_user uuid, p_base integer, p_reason text, p_ref text, p_cap integer)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  today date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  used integer := 0;
+  amount integer := p_base;
+begin
+  if p_cap is not null then
+    select coalesce(sum(l.base), 0) into used from chinchon_coin_log l
+    where l.user_id = p_user and l.reason = p_reason and l.amount > 0
+      and (l.created_at at time zone 'America/Argentina/Buenos_Aires')::date = today;
+    amount := greatest(0, least(amount, p_cap - used));
+  end if;
+  if amount > 0 then
+    insert into chinchon_coin_log (user_id, amount, base, reason, ref, capped) values (p_user, amount, amount, p_reason, p_ref, p_cap is not null);
+    insert into chinchon_wallets (user_id, balance) values (p_user, amount)
+    on conflict (user_id) do update set balance = chinchon_wallets.balance + excluded.balance, updated_at = now();
+  end if;
+  return jsonb_build_object(
+    'amount', amount,
+    'mult', 1,
+    'left_today', case when p_cap is not null then greatest(0, p_cap - used - amount) end,
+    'balance', coalesce((select w.balance from chinchon_wallets w where w.user_id = p_user), 0)
+  );
+end;
+$$;
+revoke all on function public.chinchon_credit(uuid, integer, text, text, integer) from public, anon, authenticated;
+
+-- Ganaste contra la máquina
+create or replace function public.chinchon_award(p_players integer, p_limit integer)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  base integer;
+  res jsonb;
+begin
+  if uid is null then raise exception 'Tenés que iniciar sesión'; end if;
+  if exists (select 1 from chinchon_coin_log l where l.user_id = uid and l.amount > 0 and l.reason = 'libre'
+             and l.created_at > now() - interval '60 seconds') then
+    return jsonb_build_object('amount', 0, 'reason', 'muy-rapido', 'balance', coalesce((select w.balance from chinchon_wallets w where w.user_id = uid), 0));
+  end if;
+  base := case p_limit when 100 then 5 when 75 then 4 when 50 then 3 when 25 then 2 else 0 end
+          + greatest(0, least(coalesce(p_players, 2), 6) - 2);
+  res := chinchon_credit(uid, base, 'libre', p_players || 'x' || p_limit, 50);
+  return res || jsonb_build_object('reason', case when (res ->> 'amount')::int = 0 and base > 0 then 'tope' else 'libre' end);
+end;
+$$;
+revoke all on function public.chinchon_award(integer, integer) from public, anon;
+grant execute on function public.chinchon_award(integer, integer) to authenticated;
+
+-- Al terminar una mesa: resultado para el ranking (como antes) y, si es pública, chincoins
+create or replace function public.chinchon_record_result()
+returns trigger language plpgsql security definer set search_path = public as $function$
+declare
+  st jsonb := new.state;
+  seats jsonb := st -> 'seats';
+  m jsonb := st -> 'match';
+  w integer;
+  i integer;
+  s jsonb;
+  g text;
+  humans uuid[] := '{}';
+  present uuid[] := '{}';
+  wuid uuid;
+  r uuid;
+  elig integer := 0;
+  is_ch boolean;
+  reeng boolean;
+  pts integer;
+  n integer := coalesce((st ->> 'players')::integer, 2);
+  rivals integer;
+  pub boolean := coalesce(st ->> 'visibility', 'private') = 'public';
+  day_start timestamptz := date_trunc('day', now() at time zone 'America/Argentina/Buenos_Aires') at time zone 'America/Argentina/Buenos_Aires';
+begin
+  if new.status <> 'finished' or (tg_op = 'UPDATE' and old.status = 'finished') then return new; end if;
+  if m is null or jsonb_typeof(m -> 'winner') is distinct from 'number' then return new; end if;
+  w := (m ->> 'winner')::integer;
+
+  for i in 0 .. jsonb_array_length(seats) - 1 loop
+    s := seats -> i;
+    if s ->> 'type' = 'user' then
+      present := present || (s ->> 'userId')::uuid;
+      humans := humans || (s ->> 'userId')::uuid;
+    elsif s ->> 'type' = 'cpu' and s ? 'leftBy' then
+      humans := humans || (s ->> 'leftBy')::uuid;
+    end if;
+  end loop;
+  if jsonb_typeof(st -> 'gone') = 'array' then
+    for g in select jsonb_array_elements_text(st -> 'gone') loop
+      humans := humans || g::uuid;
+    end loop;
+  end if;
+  select coalesce(array_agg(distinct x), '{}') into humans from unnest(humans) x;
+  if coalesce(array_length(humans, 1), 0) < 2 then return new; end if;
+  rivals := array_length(humans, 1) - 1;
+
+  if seats -> w ->> 'type' = 'user' then wuid := (seats -> w ->> 'userId')::uuid; end if;
+
+  if wuid is not null then
+    foreach r in array humans loop
+      continue when r = wuid;
+      if (select count(*) from chinchon_results c
+          where c.user_id = wuid and c.won and c.created_at >= day_start and r = any (c.rivals)) < 3 then
+        elig := elig + 1;
+      end if;
+    end loop;
+    is_ch := coalesce((m -> 'hand' -> 'result' ->> 'chinchon')::boolean, false)
+             and (m -> 'hand' -> 'result' ->> 'cutter')::integer = w;
+    reeng := coalesce((m -> 'reenganche' ->> w)::boolean, false);
+    pts := 10 * elig
+           + case when elig > 0 and is_ch then 10 else 0 end
+           + case when elig > 0 and not reeng then 5 else 0 end;
+    insert into chinchon_results (room_id, user_id, won, chinchon, players, rivals, points)
+    values (new.id, wuid, true, is_ch, n, array_remove(humans, wuid), pts)
+    on conflict (room_id, user_id) do nothing;
+  end if;
+
+  foreach r in array humans loop
+    continue when r = wuid;
+    insert into chinchon_results (room_id, user_id, won, abandoned, players, rivals, points)
+    values (new.id, r, false, not (r = any (present)), n, array_remove(humans, r),
+            case when r = any (present) then 1 else 0 end)
+    on conflict (room_id, user_id) do nothing;
+  end loop;
+
+  -- Chincoins (solo mesas públicas; los de la casa no cobran; una sola vez por mesa)
+  if pub then
+    foreach r in array humans loop
+      continue when exists (select 1 from chinchon_bots b where b.user_id = r);
+      continue when exists (select 1 from chinchon_coin_log l where l.user_id = r and l.ref = new.id::text and l.reason in ('online', 'online-perdida'));
+      if r = wuid then
+        perform chinchon_credit(r, 12 + 2 * greatest(0, rivals - 1), 'online', new.id::text, null);
+      elsif r = any (present) then
+        perform chinchon_credit(r, 3, 'online-perdida', new.id::text, null);
+      end if;
+    end loop;
+  end if;
+  return new;
+end;
+$function$;
+revoke execute on function public.chinchon_record_result() from public, anon, authenticated;

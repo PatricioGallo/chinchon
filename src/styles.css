@@ -1452,3 +1452,29 @@ html, .safe-top { background: var(--wood); }
 .rules-cards { display: flex; gap: 3px; flex: none; flex-wrap: wrap; }
 .rules-example { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; font-size: 0.9rem; line-height: 1.35; }
 .rules-cards .card-sm { --w: min(10.5vw, 42px); }
+/* ============ Chincoins (como las trucoins) ============ */
+.coin-mult { padding: 1px 8px; border-radius: 999px; background: #6a2fb8; color: #fff; font-weight: 800; font-size: 0.8rem; }
+.coin-icon { flex: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4)); }
+.coin-balance { border: 0; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; background: rgb(0 0 0 / 0.3); box-shadow: inset 0 0 0 1px rgb(242 201 76 / 0.35); color: #f2c94c; font-weight: 800; white-space: nowrap; }
+.greeting-row .coin-balance { margin-left: auto; }
+.coin-result { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 8px 14px; border-radius: 999px; background: rgb(212 164 58 / 0.2); color: var(--ink); font-weight: 700; }
+.coin-result b { font-family: 'Alfa Slab One', serif; font-weight: 400; font-size: 1.2rem; color: #8a5d12; }
+.coin-result.is-off, .coin-result.is-pending { background: rgb(0 0 0 / 0.06); color: var(--ink-soft); font-weight: 600; font-size: 0.9rem; }
+.rating-result { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rating-result b { font-size: 1.2rem; }
+.rating-result .good { color: var(--green); }
+.rating-result .bad { color: var(--red); }
+.coin-history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.coin-history-total { display: inline-flex; align-items: center; gap: 8px; }
+.coin-history-total b { font-family: 'Alfa Slab One', serif; font-weight: 400; font-size: 1.6rem; color: #8a5d12; }
+.coin-history-list { --row: 61px; list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; flex-shrink: 0; max-height: calc(var(--row) * 6); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(138 93 18 / 0.45) transparent; }
+.coin-history-list li { min-height: var(--row); box-sizing: border-box; flex-shrink: 0; }
+.coin-history-list li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid rgb(0 0 0 / 0.08); }
+.coin-history-list li:last-child { border-bottom: 0; }
+.coin-history-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.coin-history-text b { font-weight: 700; }
+.coin-history-list > li > b { font-family: 'Alfa Slab One', serif; font-weight: 400; font-size: 1.15rem; }
+.coin-history-list .good { color: var(--green); }
+.coin-history-list .bad { color: var(--red); }
+.match-over-extra { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.coin-history .muted.small { margin: 0; }

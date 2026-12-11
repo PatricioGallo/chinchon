@@ -16,6 +16,9 @@ Comparte cuentas y amigos con el Trucazo y el Sudoku (misma base de Supabase). S
 - Perfiles como en el Trucazo: amigos, bio y redes (`chinchon_bio`, `chinchon_links`), nivel, estadísticas y amistad.
   Tocando a cualquier jugador (ranking, amigos, mesas) se abre su perfil. Perfil privado con `chinchon_private`.
 - Configuración como en el Trucazo: Perfil, Cuenta (datos, Google, mail, contraseña), Privacidad, App y Ayuda (reportes a `truco_reports` con game = 'chinchonazo').
+- Chincoins (como las trucoins): contra la máquina, al ganar, 2 a 5 según el límite + 1 por rival de más
+  (tope 50 por día); online en mesas públicas, 12 por ganar (+2 por rival de más) y 3 por terminar. Las calcula la
+  base (`chinchon_award`, y el trigger de resultados para online). Al terminar se muestran los puntos y las chincoins.
 - Mesas privadas: con amigos invitados o por código; la compu completa si falta alguien.
 - Mesas públicas: aparecen en la lista de mesas abiertas, hasta 6 jugadores y sin compu. Con dos ya se arranca.
   Antes de sentarse se ve quién está y cuántos puntos lleva cada uno. Quien se sienta con la partida empezada

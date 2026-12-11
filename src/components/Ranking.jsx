@@ -6,6 +6,7 @@ import Icon, { Medal } from './Icon.jsx'
 import Card from './Card.jsx'
 import { LevelBadge, LevelProgress, LevelList, LevelsIntro, LevelsSheet } from './Level.jsx'
 import { levelOf } from '../server/levels.js'
+import { useServerResult } from './Coins.jsx'
 
 /** Props para que una fila abra el perfil de ese jugador. */
 export function openProps(onOpen, userId) {
@@ -228,5 +229,30 @@ export function HomeRanking({ profile, refresh, onOpen, onOpenPlayer }) {
       </div>
       {levelsOpen && <LevelsSheet points={me ? Number(me.points) : 0} onClose={() => setLevelsOpen(false)} />}
     </section>
+  )
+}
+
+/** Puntos de ranking que dio una partida online, y el nivel con el que quedaste (los busca hasta que el servidor los anota). */
+export function RatingResult({ roomId, userId }) {
+  const change = useServerResult(() => api.matchPoints(roomId, userId), [roomId, userId])
+  if (change === undefined) return <p className="muted small">Calculando puntos…</p>
+  if (!change) return <p className="muted small">Esta partida no sumó puntos para el ranking.</p>
+  const lv = levelOf(change.points_after)
+  const before = levelOf(change.points_after - change.points)
+  return (
+    <div className="rating-result">
+      <b className={change.points > 0 ? 'good' : ''}>
+        {change.points > 0 ? '+' : ''}
+        {change.points} {change.points === 1 ? 'punto' : 'puntos'}
+      </b>
+      <span className="level-badge">
+        <Card id={lv.card} size="lvl" />
+        <span>
+          {lv.level > before.level ? '¡Subiste de nivel: ' : 'Nivel: '}
+          {lv.name}
+          {lv.level > before.level ? '!' : ''} · {change.points_after} pts
+        </span>
+      </span>
+    </div>
   )
 }

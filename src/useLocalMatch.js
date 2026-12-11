@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createMatch, deal, apply, legalActions, viewFor } from './engine/game.js'
 import { chooseAction } from './engine/ai.js'
 import { TURN_MS } from './server/rooms.js'
+import * as api from '@api'
+import { setBalance } from './components/Coins.jsx'
 
 const KEY = 'chinchon.local'
 const ME = 0
@@ -78,9 +80,27 @@ export function useLocalMatch(initial) {
   }
   const turnTimer = { deadline, total: TURN_MS, onExpire: expire }
 
-  const nextHand = () => setMatch((m) => deal(m))
-  const restart = (players, limit) => setMatch(deal(createMatch({ players, limit })))
-  const quit = () => setMatch(null)
+  // Chincoins: al ganar, la base decide cuánto suma (una sola vez por partida, aunque recargues)
+  const won = Boolean(match && match.winner === ME)
+  const [award, setAward] = useState(null)
+  const claimed = useRef(null) // evita pedir dos veces el premio de la misma partida
+  useEffect(() => {
+    if (!won || !match || match.awarded || claimed.current === match) return
+    claimed.current = match
+    setMatch((m) => (m ? { ...m, awarded: true } : m))
+    setAward({ pending: true })
+    api
+      .awardCoins({ players: match.players, limit: match.limit })
+      .then((r) => {
+        setAward(r)
+        setBalance(r.balance)
+      })
+      .catch(() => setAward({ error: true }))
+  }, [won]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { match, view: match ? viewFor(match, ME) : null, me: ME, act, bubbles, nextHand, restart, quit, timer: turnTimer }
+  const nextHand = () => setMatch((m) => deal(m))
+  const restart = (players, limit) => (setAward(null), setMatch(deal(createMatch({ players, limit }))))
+  const quit = () => (setAward(null), setMatch(null))
+
+  return { match, view: match ? viewFor(match, ME) : null, me: ME, act, bubbles, nextHand, restart, quit, timer: turnTimer, award }
 }
