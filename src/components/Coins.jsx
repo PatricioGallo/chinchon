@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '@api'
 import { categoryById } from '../collection.js'
+import { cached, remember } from '../cache.js'
 
 let balance = null // null = todavía no se sabe
 const listeners = new Set()
@@ -100,14 +101,14 @@ function when(iso) {
 /** Historial de chincoins: lo que ganaste y lo que gastaste. */
 export function CoinHistory({ onClose }) {
   const b = useBalance()
-  const [rows, setRows] = useState(null)
+  const [rows, setRows] = useState(() => cached('coinHistory') ?? null)
   useEffect(() => {
     let alive = true
     refreshBalance()
     api
       .coinHistory(50)
-      .then((r) => alive && setRows(r))
-      .catch(() => alive && setRows('error'))
+      .then((r) => alive && setRows(remember('coinHistory', r)))
+      .catch(() => alive && setRows((x) => x ?? 'error'))
     return () => {
       alive = false
     }

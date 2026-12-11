@@ -8,6 +8,7 @@ import { MESAS_CLARAS } from '../mesas.js'
 import { CATEGORIES, RANDOM, ownedItems, choiceOf, setMyCollection } from '../collection.js'
 import { CoinBalance } from './Coins.jsx'
 import { takeNew, useNewItems } from '../newItems.js'
+import { cached, remember } from '../cache.js'
 
 const TAB_KEY = 'chinchon.collectionTab'
 
@@ -48,14 +49,14 @@ export default function Collection({ profile, onProfile, onBack, onShop }) {
       /* sin storage */
     }
   }
-  const [items, setItems] = useState([]) // lo que compraste
+  const [items, setItems] = useState(() => cached(`items.${profile.id}`) ?? []) // lo que compraste
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     api
       .myItems()
       .then((rows) => {
-        setItems(rows)
+        setItems(remember(`items.${profile.id}`, rows))
         setMyCollection(profile.chinchon_collection, rows)
       })
       .catch(() => {})

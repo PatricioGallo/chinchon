@@ -7,6 +7,7 @@ import Card from './Card.jsx'
 import { LevelBadge, LevelProgress, LevelList, LevelsIntro, LevelsSheet } from './Level.jsx'
 import { levelOf } from '../server/levels.js'
 import { useServerResult } from './Coins.jsx'
+import { cached, remember } from '../cache.js'
 
 /** Props para que una fila abra el perfil de ese jugador. */
 export function openProps(onOpen, userId) {
@@ -23,18 +24,18 @@ export function openProps(onOpen, userId) {
 export default function Ranking({ profile, onBack, onOpenPlayer, initialTab = 'global' }) {
   const [tab, setTab] = useState(initialTab)
   const scope = tab === 'friends' ? 'friends' : 'global'
-  const [rows, setRows] = useState(null)
+  const [rows, setRows] = useState(() => cached(`ranking.${scope}`) ?? null)
   const [error, setError] = useState('')
   const [showRules, setShowRules] = useState(false)
 
   useEffect(() => {
     let alive = true
-    setRows(null)
+    setRows(cached(`ranking.${scope}`) ?? null) // lo último que se vio, mientras llega lo nuevo
     setError('')
     api
       .chinchonRanking(scope, 'all')
-      .then((r) => alive && setRows(r))
-      .catch((e) => alive && setError(e.message))
+      .then((r) => alive && setRows(remember(`ranking.${scope}`, r)))
+      .catch((e) => alive && !cached(`ranking.${scope}`) && setError(e.message))
     return () => {
       alive = false
     }
@@ -157,13 +158,13 @@ export default function Ranking({ profile, onBack, onOpenPlayer, initialTab = 'g
 
 /** Ranking en el inicio: mi puesto y los cinco primeros. */
 export function HomeRanking({ profile, refresh, onOpen, onOpenPlayer }) {
-  const [rows, setRows] = useState(null)
+  const [rows, setRows] = useState(() => cached('ranking.global') ?? null)
   const [levelsOpen, setLevelsOpen] = useState(false)
   useEffect(() => {
     let alive = true
     api
       .chinchonRanking('global', 'all')
-      .then((r) => alive && setRows(r))
+      .then((r) => alive && setRows(remember('ranking.global', r)))
       .catch(() => alive && setRows((r) => r ?? []))
     return () => {
       alive = false

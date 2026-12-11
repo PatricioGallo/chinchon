@@ -11,6 +11,7 @@ import { LevelPanel, LevelsSheet } from './Level.jsx'
 // Lo último que se mostró de cada jugador: al volver a un perfil aparece al instante y se actualiza por detrás
 const cardCache = new Map()
 const friendCountCache = new Map()
+const profileCache = new Map()
 
 /** Puntos, puesto, ganadas, jugadas y racha de chinchón de un jugador. */
 export function usePlayerCard(userId, refresh) {
@@ -119,7 +120,7 @@ export function ProfileExtras({ profile }) {
 
 /** Perfil de otro jugador: foto, nombre, amigos, bio, redes, nivel, estadísticas y amistad. */
 export default function PlayerProfile({ userId, me, friends, reloadFriends, onPlayWith, onBack }) {
-  const [profile, setProfile] = useState(null)
+  const [profile, setProfile] = useState(() => profileCache.get(userId) ?? null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [levelsOpen, setLevelsOpen] = useState(false)
@@ -129,8 +130,11 @@ export default function PlayerProfile({ userId, me, friends, reloadFriends, onPl
     let alive = true
     api
       .getProfile(userId)
-      .then((p) => alive && setProfile(p))
-      .catch((e) => alive && setError(e.message))
+      .then((p) => {
+        profileCache.set(userId, p)
+        if (alive) setProfile(p)
+      })
+      .catch((e) => alive && !profileCache.has(userId) && setError(e.message))
     return () => {
       alive = false
     }

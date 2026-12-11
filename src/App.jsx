@@ -44,6 +44,25 @@ export default function App() {
   const [user, setUser] = useState(undefined)
   const [profile, setProfile] = useState(null)
   const [authError, setAuthError] = useState(takeAuthError)
+  // El último perfil usado en este celular: con él se muestra el inicio al instante mientras llega el de la base
+  const savedProfile = (id) => {
+    try {
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY))
+      return p?.id === id ? p : null
+    } catch {
+      return null
+    }
+  }
+
+  // Cada cambio del perfil (foto, bio, colección…) queda guardado para la próxima vez
+  useEffect(() => {
+    if (!profile) return
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+    } catch {
+      /* sin storage */
+    }
+  }, [profile])
 
   useEffect(() => {
     api.getSessionUser().then(setUser)
@@ -55,6 +74,7 @@ export default function App() {
       setProfile(null)
       return
     }
+    setProfile((cur) => (cur?.id === user.id ? cur : savedProfile(user.id)))
     api
       .getProfile(user.id)
       .then((p) => {
