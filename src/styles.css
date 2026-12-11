@@ -1431,3 +1431,11 @@ html, .safe-top { background: var(--wood); }
 .sheet .levels-list li .muted { color: var(--ink-soft); }
 .sheet .levels-intro { color: var(--ink-soft); }
 .field textarea { resize: vertical; min-height: 84px; line-height: 1.35; }
+/* Mesas abiertas, como en el Trucazo */
+.table-section { display: flex; flex-direction: column; gap: 8px; }
+.table-section h3 { margin: 4px 0 0; font-size: 0.95rem; }
+.table-section > .btn { align-self: center; }
+.busy-tables summary { cursor: pointer; font-weight: 700; color: var(--text-dim); padding: 6px 0; }
+.busy-tables .room-list { margin-top: 6px; }
+.table-row.is-busy { opacity: 0.75; }
+.segmented-filters button { padding: 8px 4px; font-size: 0.85rem; }

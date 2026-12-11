@@ -317,11 +317,11 @@ function Main({ profile, setProfile }) {
           onFriends={() => go('friends')}
           onOpenRoom={(id) => go('room', { roomId: id })}
           onJoinCode={async (code) => openRoom(await api.joinRoom({ code }))}
+          onJoinTable={async (roomId) => openRoom(await api.joinRoom({ roomId }))}
           lobby={lobby}
           profile={profile}
           myPoints={myPoints}
           onPeek={(roomId) => go('peek', { roomId })}
-          onRanking={() => go('ranking', { from: 'online' })}
           onBack={() => go('home')}
         />
       </div>

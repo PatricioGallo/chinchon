@@ -55,61 +55,159 @@ const avgLevel = (t, points) => {
   return s.length ? s.reduce((n, x) => n + levelOf(points[x.userId] ?? 0).level, 0) / s.length : 1
 }
 
-/** Lista de mesas públicas: primero las que esperan gente, después las que están en juego. */
-export function OpenTablesList({ lobby, myId, myPoints = 0, mine = [], onPeek }) {
-  const [more, setMore] = useState(false)
-  const { tables, people, points } = lobby
-  if (tables === null) return <p className="muted small">Buscando mesas…</p>
+const NEAR_LEVELS = 2 // "Para vos": hasta 2 niveles de diferencia con el tuyo
+const SHOW_NEAR = 8 // cuántas se ven de cada sección antes de "Ver más"
+const SHOW_OTHERS = 5
+const FILTER_KEY = 'chinchon.lobbyFilter'
+/** Filtro por cantidad de jugadores: 0 = todas; 5 = de 5 o 6. */
+export const TABLE_FILTERS = [
+  [0, 'Todas'],
+  [2, 'De 2'],
+  [3, 'De 3'],
+  [4, 'De 4'],
+  [5, 'De 5 o 6'],
+]
+const readFilter = () => {
+  try {
+    const v = Number(localStorage.getItem(FILTER_KEY))
+    return TABLE_FILTERS.some(([f]) => f === v) ? v : 0
+  } catch {
+    return 0
+  }
+}
+const matchesFilter = (t, f) => !f || (f === 5 ? t.players >= 5 : t.players === f)
+
+/**
+ * Mesas públicas ordenadas como en el Trucazo:
+ * con lugar → "Para vos" (cerca de tu nivel) y "Otras mesas"; las llenas, aparte en "En juego".
+ * Entre parecidas, primero las que esperan gente y las más llenas (arrancan antes).
+ */
+export function sortTables(tables, { myId, myPoints = 0, mine = [], points = {}, filter = 0 }) {
   const myLevel = levelOf(myPoints).level
-  const visible = tables
-    .filter((t) => !t.seats.some((s) => s?.userId === myId) && !mine.includes(t.room_id))
+  const gap = (t) => Math.abs(avgLevel(t, points) - myLevel)
+  const visible = (tables ?? []).filter(
+    (t) => !t.seats.some((s) => s?.userId === myId) && !mine.includes(t.room_id) && matchesFilter(t, filter)
+  )
+  const free = visible
+    .filter((t) => t.taken < t.players)
     .sort(
       (a, b) =>
+        Math.round(gap(a)) - Math.round(gap(b)) ||
         (a.status === 'waiting' ? 0 : 1) - (b.status === 'waiting' ? 0 : 1) ||
-        (a.taken < a.players ? 0 : 1) - (b.taken < b.players ? 0 : 1) ||
-        Math.abs(avgLevel(a, points) - myLevel) - Math.abs(avgLevel(b, points) - myLevel)
+        b.taken / b.players - a.taken / a.players
     )
-  if (!visible.length) return <p className="muted small">No hay mesas abiertas ahora. ¡Abrí una y esperá que se sumen!</p>
-  const list = more ? visible : visible.slice(0, 8)
+  return {
+    free,
+    near: free.filter((t) => gap(t) <= NEAR_LEVELS),
+    others: free.filter((t) => gap(t) > NEAR_LEVELS),
+    busy: visible.filter((t) => t.taken >= t.players),
+  }
+}
+
+/** Mesas abiertas: filtro, "Para vos", "Otras mesas" y las llenas en "En juego". */
+export function OpenTablesList({ lobby, myId, myPoints = 0, mine = [], onPeek }) {
+  const [filter, setFilterState] = useState(readFilter)
+  const setFilter = (v) => {
+    setFilterState(v)
+    try {
+      localStorage.setItem(FILTER_KEY, String(v))
+    } catch {
+      /* sin storage */
+    }
+  }
+  const [more, setMore] = useState({ near: 0, others: 0 })
+  const { tables, people, points } = lobby
+  const { free, near, others, busy } = sortTables(tables, { myId, myPoints, mine, points, filter })
+  const row = (t) => <TableRow key={t.room_id} t={t} host={people[t.host_id]} points={points} onPeek={onPeek} />
   return (
     <>
-      <div className="room-list">
-        {list.map((t) => {
-          const host = people[t.host_id]
-          const full = t.taken >= t.players
-          return (
-            <button key={t.room_id} className="room-row table-row" onClick={() => onPeek(t.room_id)}>
-              <Avatar profile={host ?? { username: '?' }} size={38} />
-              <span className="person-text">
-                <b>{host ? displayName(host) : 'Jugador'}</b>
-                <span className="muted">
-                  {tableTitle(t)}
-                  {t.status === 'playing' ? ` · mano ${t.hand_no}` : ''}
-                </span>
-                <LevelBadge points={points[t.host_id] ?? 0} />
-              </span>
-              <span className="table-row-side">
-                <span className={`tag ${t.status === 'playing' ? 'tag-playing' : 'tag-gold'}`}>
-                  {t.status === 'playing' ? (full ? 'Llena' : 'En juego') : 'Esperando'}
-                </span>
-                <span className="muted small">
-                  {t.taken}/{t.players}
-                </span>
-              </span>
-            </button>
-          )
-        })}
+      <div className="segmented segmented-filters" role="tablist" aria-label="Cantidad de jugadores">
+        {TABLE_FILTERS.map(([v, text]) => (
+          <button key={v} role="tab" aria-selected={filter === v} onClick={() => setFilter(v)}>
+            {text}
+          </button>
+        ))}
       </div>
-      {visible.length > list.length && (
-        <button className="btn btn-ghost btn-small" onClick={() => setMore(true)}>
-          Ver más ({visible.length - list.length})
-        </button>
+      {tables === null ? (
+        <p className="muted small">Buscando mesas…</p>
+      ) : free.length === 0 ? (
+        <p className="muted small">No hay mesas con lugar ahora. ¡Abrí una y esperá que se sumen!</p>
+      ) : (
+        <>
+          {near.length > 0 && (
+            <TableSection
+              title="Para vos"
+              hint="cerca de tu nivel"
+              list={near}
+              limit={SHOW_NEAR + more.near}
+              onMore={() => setMore((m) => ({ ...m, near: m.near + 10 }))}
+              row={row}
+            />
+          )}
+          {others.length > 0 && (
+            <TableSection
+              title={near.length ? 'Otras mesas' : 'Mesas'}
+              list={others}
+              limit={SHOW_OTHERS + more.others}
+              onMore={() => setMore((m) => ({ ...m, others: m.others + 10 }))}
+              row={row}
+            />
+          )}
+        </>
+      )}
+      {busy.length > 0 && (
+        <details className="busy-tables">
+          <summary>En juego ({busy.length})</summary>
+          <div className="room-list">{busy.slice(0, 10).map(row)}</div>
+        </details>
       )}
     </>
   )
 }
 
-/** Antes de sentarse: quién está en la mesa, cuántos puntos lleva cada uno y con cuántos entrarías. */
+/** Una sección de la lista de mesas, con tope y "Ver más". */
+function TableSection({ title, hint, list, limit, onMore, row }) {
+  return (
+    <div className="table-section">
+      <h3>
+        {title}
+        {hint && <span className="muted small"> · {hint}</span>}
+      </h3>
+      <div className="room-list">{list.slice(0, limit).map(row)}</div>
+      {list.length > limit && (
+        <button className="btn btn-ghost btn-small" onClick={onMore}>
+          Ver más ({list.length - limit})
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Una mesa: anfitrión, su nivel, cómo se juega y cuántos hay sentados. Tocándola se ve quién está. */
+function TableRow({ t, host, points, onPeek }) {
+  const full = t.taken >= t.players
+  const playing = t.status === 'playing'
+  return (
+    <button className={`room-row table-row ${full ? 'is-busy' : ''}`} onClick={() => onPeek(t.room_id)}>
+      <Avatar profile={host ?? { username: '?' }} size={38} />
+      <span className="person-text">
+        <b>{host ? displayName(host) : 'Jugador'}</b>
+        <span className="muted">
+          {tableTitle(t)}
+          {playing ? ` · mano ${t.hand_no}` : ''}
+        </span>
+        <LevelBadge points={points[t.host_id] ?? 0} />
+      </span>
+      <span className="table-row-side">
+        <span className={`tag ${playing ? 'tag-playing' : 'tag-gold'}`}>{full ? 'Llena' : playing ? 'En juego' : 'Esperando'}</span>
+        <span className="muted small">
+          {t.taken}/{t.players}
+        </span>
+      </span>
+    </button>
+  )
+}
+
 export function TablePreview({ lobby, roomId, onJoin, onBack, onOpenPlayer }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

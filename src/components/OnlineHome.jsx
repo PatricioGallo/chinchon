@@ -1,14 +1,30 @@
 import { useState } from 'react'
 import { roomTitle } from '../roomText.js'
-import { OpenTablesList } from './OpenTables.jsx'
+import { OpenTablesList, sortTables } from './OpenTables.jsx'
 
 /** Online: tus partidas, mesas abiertas, crear una mesa, amigos y entrar con código. */
-export default function OnlineHome({ friends, rooms, lobby, profile, myPoints, onNew, onFriends, onOpenRoom, onJoinCode, onPeek, onRanking, onBack }) {
+export default function OnlineHome({ friends, rooms, lobby, profile, myPoints, onNew, onFriends, onOpenRoom, onJoinCode, onJoinTable, onPeek, onBack }) {
   const [code, setCode] = useState('')
+  const [joining, setJoining] = useState(false)
+  const [joinError, setJoinError] = useState('')
   const [codeError, setCodeError] = useState('')
   const invited = (r) => r.status === 'waiting' && r.seats[r.mySeat]?.type === 'user' && !r.seats[r.mySeat].joined
   const active = rooms.filter((r) => !invited(r) && ['waiting', 'playing'].includes(r.status) && r.mySeat !== -1)
   const finished = rooms.filter((r) => r.status === 'finished' && r.match).slice(0, 3)
+  const mineIds = rooms.map((r) => r.id)
+  // Jugar ya: la mejor mesa con lugar (cerca de tu nivel, que arranque antes); si no hay, armás una
+  const playNow = async () => {
+    const best = sortTables(lobby.tables, { myId: profile.id, myPoints, mine: mineIds, points: lobby.points }).free[0]
+    if (!best) return onNew()
+    setJoining(true)
+    setJoinError('')
+    try {
+      await onJoinTable(best.room_id)
+    } catch (e) {
+      setJoinError(e.message)
+      setJoining(false)
+    }
+  }
   const status = (r) => {
     if (r.status === 'waiting') return r.visibility === 'public' ? 'mesa pública, esperando gente' : `esperando jugadores (${r.code})`
     const m = r.match
@@ -39,19 +55,16 @@ export default function OnlineHome({ friends, rooms, lobby, profile, myPoints, o
         </section>
       )}
 
+      {/* Siempre a mano, aunque haya muchas mesas */}
       <div className="lobby-actions">
-        <button className="btn btn-primary" onClick={onNew}>
+        <button className="btn btn-primary" disabled={joining} onClick={playNow}>
+          {joining ? 'Entrando…' : 'Jugar ya'}
+        </button>
+        <button className="btn" onClick={onNew}>
           Crear mesa
         </button>
-        <button className="btn" onClick={onRanking}>
-          Ranking
-        </button>
       </div>
-
-      <section className="block">
-        <h2>Mesas abiertas</h2>
-        <OpenTablesList lobby={lobby} myId={profile.id} myPoints={myPoints} mine={rooms.map((r) => r.id)} onPeek={onPeek} />
-      </section>
+      {joinError && <p className="form-error">{joinError}</p>}
 
       <section className="block">
         <button className="mode mode-friends" onClick={onFriends}>
@@ -92,6 +105,11 @@ export default function OnlineHome({ friends, rooms, lobby, profile, myPoints, o
             Últimas: {finished.map((r) => (r.match.winner === r.mySeat ? 'ganaste' : 'perdiste')).join(', ')}
           </p>
         )}
+      </section>
+
+      <section className="block">
+        <h2>Mesas abiertas</h2>
+        <OpenTablesList lobby={lobby} myId={profile.id} myPoints={myPoints} mine={mineIds} onPeek={onPeek} />
       </section>
 
       <p className="muted small center">
