@@ -1439,3 +1439,16 @@ html, .safe-top { background: var(--wood); }
 .busy-tables .room-list { margin-top: 6px; }
 .table-row.is-busy { opacity: 0.75; }
 .segmented-filters button { padding: 8px 4px; font-size: 0.85rem; }
+/* Contra la máquina: pestañas Jugar / Aprender (como en el Trucazo) */
+.cpu-tabs { grid-template-columns: 1fr 1fr; }
+/* Reglamento */
+.rules { gap: 12px; }
+.rules h3 { font-family: 'Alfa Slab One', serif; font-weight: 400; font-size: 1.2rem; color: var(--cream); }
+.rules details { border-top: 1px solid rgb(255 255 255 / 0.08); padding-top: 10px; }
+.rules summary { cursor: pointer; font-weight: 800; font-size: 1rem; color: var(--brass-2); list-style-position: inside; }
+.rules details[open] summary { margin-bottom: 8px; }
+.rules ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; line-height: 1.35; }
+.rules p { margin: 0 0 8px; }
+.rules-cards { display: flex; gap: 3px; flex: none; flex-wrap: wrap; }
+.rules-example { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; font-size: 0.9rem; line-height: 1.35; }
+.rules-cards .card-sm { --w: min(10.5vw, 42px); }
